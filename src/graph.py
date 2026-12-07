@@ -291,6 +291,41 @@ def _apply_blog_additions(
     return "\n".join(lines)
 
 
+def _trim_blog(markdown: str, lower: int, upper: int) -> str:
+    words = word_count(visible_text(markdown))
+    if words <= upper:
+        return markdown
+
+    tokens = MARKDOWN.parse(markdown)
+    supporting = []
+    eligible, direct_answer = False, False
+    for index, token in enumerate(tokens):
+        if token.type == "heading_open" and token.tag in {"h1", "h2", "h3"}:
+            label = tokens[index + 1].content.casefold()
+            eligible = token.tag == "h2" and not any(
+                marker in label for marker in ("faq", "questions", "checklist", "example")
+            )
+            direct_answer = eligible
+        elif eligible and token.type == "paragraph_open" and token.level == 0:
+            if not direct_answer:
+                start, end = token.map
+                size = word_count(visible_text(tokens[index + 1].content))
+                supporting.append((start, end, size))
+            direct_answer = False
+    remove = []
+    # Work backwards so a section retains its opening answer and earliest explanation.
+    for start, end, size in reversed(supporting):
+        if words <= upper - min(15, (upper - lower) // 2):
+            break
+        if words - size >= lower:
+            words -= size
+            remove.append((start, end))
+    lines = markdown.splitlines()
+    for start, end in remove:
+        del lines[start:end]
+    return "\n".join(lines)
+
+
 def _apply_copyedits(draft: Content, changes: CopyEdits) -> Polished:
     pages = {"blog": draft.blog.split("\n\n"), "pdp": draft.pdp.split("\n\n")}
     applied = []
@@ -391,7 +426,9 @@ def run_workflow(
             source = state["source"]
             authored = ask("draft", "generate_content", state, LiveDraft, attempt=next_attempt, feedback=feedback)
             blacklist = source.unsupported_claims
+            lower, upper = source.blog_words
             blog = _format_blog(_clean_buying_guide(authored.blog, blacklist), source.product_path)
+            blog = _trim_blog(blog, lower, upper)
             introduction = " ".join(visible_text(authored.pdp_intro).split())
             if scan_claims(introduction, blacklist) or not 23 <= word_count(introduction) <= 45:
                 introduction = (
@@ -410,7 +447,6 @@ def run_workflow(
                     description="Review confirmed catalog details, suggested uses and answers to buying questions.",
                 )),
             )
-            lower, upper = source.blog_words
             words = word_count(visible_text(blog))
             headings = _blog_headings(blog)
             headings_with_end = zip(headings, [entry[1] for entry in headings[1:]] + [len(blog.splitlines())])

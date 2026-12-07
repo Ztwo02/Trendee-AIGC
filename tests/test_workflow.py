@@ -8,6 +8,7 @@ from src.graph import NODES, run_workflow
 from src.mock_llm import BLOG_DRAFT, BLOG_FINAL, MockClient
 from src.prompts import Comparison, CopyEdits, LiveDraft
 from src.schemas import Audit, Content
+from src.validators import visible_text, word_count
 
 FILES = {
     "blog.md", "pdp.md", "meta_and_schema.json", "fact_trace.json",
@@ -122,6 +123,9 @@ def test_live_guide_uses_grounded_pdp_and_sanitizes_blog():
                 full = super().complete(stage, data, Content, notice)
                 original = full.blog.replace("[Everyday Linen Shirt product page](/products/everyday-linen-shirt)",
                                              "the product page")
+                sections = original.rsplit("## Buying checklist", 1)
+                extension = "Each buyer can write a separate note for every detail that affects a frequent decision. "
+                original = sections[0] + "\n\n" + extension * 19 + "\n\n## Buying checklist" + sections[1]
                 return LiveDraft(
                     blog=original + "\n\nSome products come with free 30-day returns.",
                     blog_meta=full.meta.blog, pdp_intro=introduction,
@@ -146,5 +150,6 @@ def test_live_guide_uses_grounded_pdp_and_sanitizes_blog():
     assert result.qa.passed and result.qa.mode == "live"
     assert "(/products/everyday-linen-shirt)" in result.artifacts["blog.md"]
     assert "free 30-day returns" not in result.artifacts["blog.md"]
+    assert 1200 <= word_count(visible_text(result.artifacts["blog.md"])) <= 1500
     assert "59 USD" in result.artifacts["pdp.md"]
     assert result.qa.grounded_claims >= 5

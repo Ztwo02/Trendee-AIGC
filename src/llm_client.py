@@ -7,7 +7,7 @@ import random
 import re
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Protocol, TypeVar
 
@@ -40,26 +40,59 @@ class LanguageModel(Protocol):
     ) -> Response: ...
 
 
-def live_configured() -> bool:
+@dataclass(frozen=True)
+class ProviderSettings:
+    """Connection settings for the standard OpenAI SDK."""
+
+    name: str
+    api_key: str = field(repr=False)
+    model: str
+    base_url: str | None
+
+
+def provider_settings() -> ProviderSettings:
     load_dotenv(Path(".env"), override=False)
-    return bool(os.getenv("OPENAI_API_KEY", "").strip() and os.getenv("MODEL_NAME", "").strip())
+    model = os.getenv("MODEL_NAME", "").strip()
+    if os.getenv("OPENAI_PROVIDER", "").strip().casefold() == "dashscope":
+        return ProviderSettings(
+            name="dashscope",
+            api_key=os.getenv("DASHSCOPE_API_KEY", "").strip(),
+            model=model or "qwen-plus",
+            base_url=os.getenv("DASHSCOPE_BASE_URL", "").strip()
+            or "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        )
+    return ProviderSettings(
+        name="openai-compatible",
+        api_key=os.getenv("OPENAI_API_KEY", "").strip(),
+        model=model,
+        base_url=os.getenv("OPENAI_BASE_URL", "").strip() or None,
+    )
+
+
+def live_configured() -> bool:
+    settings = provider_settings()
+    return bool(settings.api_key and settings.model)
 
 
 class OpenAIClient:
     def __init__(self):
-        if not live_configured():
-            raise LLMError("Set OPENAI_API_KEY and MODEL_NAME in the environment or use --mock.")
+        settings = provider_settings()
+        if not settings.api_key or not settings.model:
+            raise LLMError(
+                "Set OPENAI_API_KEY and MODEL_NAME, or select OPENAI_PROVIDER=dashscope "
+                "with DASHSCOPE_API_KEY. Use --mock for an offline run."
+            )
         try:
             timeout = float(os.getenv("OPENAI_TIMEOUT_SECONDS", "90"))
             if not math.isfinite(timeout) or timeout <= 0:
                 raise ValueError
         except ValueError:
             raise LLMError("OPENAI_TIMEOUT_SECONDS must be a positive finite number.") from None
-        self._model = os.environ["MODEL_NAME"].strip()
+        self._model = settings.model
         self._json_mode = os.getenv("OPENAI_JSON_MODE", "true").casefold() not in {"0", "false", "no"}
         self._client = openai.OpenAI(
-            api_key=os.environ["OPENAI_API_KEY"].strip(),
-            base_url=os.getenv("OPENAI_BASE_URL") or None,
+            api_key=settings.api_key,
+            base_url=settings.base_url,
             max_retries=0,
             timeout=timeout,
         )

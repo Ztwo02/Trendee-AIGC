@@ -20,6 +20,7 @@ def context():
 
 def setup_client(monkeypatch, transport):
     factory = openai.OpenAI
+    monkeypatch.setenv("OPENAI_PROVIDER", "openai")
     monkeypatch.setenv("OPENAI_API_KEY", "test-token")
     monkeypatch.setenv("MODEL_NAME", "test-model")
     monkeypatch.setenv("OPENAI_BASE_URL", "https://provider.example/v1")
@@ -80,3 +81,26 @@ def test_falls_back_when_provider_does_not_implement_json_mode(monkeypatch, cont
     finally:
         client.close()
     assert formats == [{"type": "json_object"}, None]
+
+
+def test_dashscope_uses_the_same_openai_sdk_with_its_own_credential(monkeypatch, context):
+    requests = []
+
+    def transport(request):
+        requests.append(request)
+        return response('{"title":"Title","description":"Description"}')
+
+    setup = setup_client(monkeypatch, transport)
+    setup.close()
+    monkeypatch.setenv("OPENAI_PROVIDER", "dashscope")
+    monkeypatch.setenv("DASHSCOPE_API_KEY", "dash-test")
+    monkeypatch.delenv("DASHSCOPE_BASE_URL", raising=False)
+    monkeypatch.setenv("MODEL_NAME", "qwen-plus")
+    client = llm_client.OpenAIClient()
+    try:
+        assert client.complete("draft", context, PageMeta, lambda *_: None).title == "Title"
+    finally:
+        client.close()
+    assert str(requests[0].url) == "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions"
+    assert requests[0].headers["Authorization"] == "Bearer dash-test"
+    assert json.loads(requests[0].content)["model"] == "qwen-plus"

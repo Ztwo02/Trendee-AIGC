@@ -11,6 +11,7 @@ from .artifacts import write_artifacts
 from .evaluation import configure_eval
 from .examples import ROOT, read_input
 from .graph import NodeEvent, run_workflow
+from .image_pipeline import configure_images
 from .llm_client import LLMError
 
 
@@ -65,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     generation.set_defaults(run=generate)
 
     configure_eval(subcommands.add_parser("eval", help="Run the four catalog evaluation cases."))
+    configure_images(subcommands.add_parser("images", help="Prepare or run the product image pipeline."))
 
     server = subcommands.add_parser("serve", help="Serve the FastAPI Web console.")
     server.add_argument("--host", default="127.0.0.1")

@@ -20,9 +20,12 @@ from .schemas import Record
 
 STATIC = Path(__file__).with_name("static")
 GALLERY = {
-    "blog_banner.png": "Blog 横幅",
-    "pdp_image.png": "PDP 主图",
-    "comparison_v1_vs_v2.png": "V1 与 V2 对比",
+    "blog_banner.png": ("Blog 横幅", "Editorial product illustration for the Blog."),
+    "pdp_image.png": ("PDP 主图", "Studio product illustration for the detail page."),
+    "comparison_v1_vs_v2.png": (
+        "V1 与 V2 对比",
+        "The first and revised Blog and PDP illustrations arranged side by side.",
+    ),
 }
 PREVIEW = MarkdownIt("commonmark", {"html": False}).disable("image")
 LOG = logging.getLogger(__name__)
@@ -138,10 +141,22 @@ def create_app(data_dir: Path = DATA_DIR, images_dir: Path = ROOT / "deliverable
 
     @app.get("/api/gallery")
     def gallery():
-        return [
-            {"label": label, "url": f"/api/gallery/{name}"}
-            for name, label in GALLERY.items() if (images_dir / name).is_file()
-        ]
+        captions = {}
+        try:
+            manifest = json.loads((images_dir / "prompts.json").read_bytes())
+            captions = {
+                shot["output_file"]: (shot["alt_text"], shot["caption"])
+                for shot in manifest["shots"]
+                if isinstance(shot.get("alt_text"), str) and isinstance(shot.get("caption"), str)
+            }
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            pass
+        assets = []
+        for name, (label, fallback_alt) in GALLERY.items():
+            if (images_dir / name).is_file():
+                alt, caption = captions.get(name, (fallback_alt, ""))
+                assets.append({"label": label, "alt": alt, "caption": caption, "url": f"/api/gallery/{name}"})
+        return assets
 
     @app.get("/api/gallery/{name}", response_class=FileResponse)
     def asset(name: str):

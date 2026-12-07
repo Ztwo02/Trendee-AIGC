@@ -43,8 +43,16 @@ def test_gallery_only_serves_archived_assets(tmp_path):
     fake_image = tmp_path / "comparison_v1_vs_v2.png"
     fake_image.write_bytes(b"image data")
     (tmp_path / "scratch.png").write_bytes(b"unlisted data")
+    (tmp_path / "blog_banner.png").write_bytes(b"banner data")
+    (tmp_path / "prompts.json").write_text(json.dumps({"shots": [{
+        "output_file": "blog_banner.png", "alt_text": "A white shirt in a rail concourse.",
+        "caption": "LUMA illustrated rail commute.",
+    }]}), encoding="utf-8")
     with TestClient(web_app.create_app(images_dir=tmp_path)) as client:
         files = client.get("/api/gallery").json()
-        assert [item["url"] for item in files] == ["/api/gallery/comparison_v1_vs_v2.png"]
-        assert client.get(files[0]["url"]).content == fake_image.read_bytes()
+        assert [item["url"] for item in files] == [
+            "/api/gallery/blog_banner.png", "/api/gallery/comparison_v1_vs_v2.png",
+        ]
+        assert files[0]["alt"] == "A white shirt in a rail concourse."
+        assert client.get(files[1]["url"]).content == fake_image.read_bytes()
         assert client.get("/api/gallery/scratch.png").status_code == 404

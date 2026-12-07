@@ -6,7 +6,7 @@ from pydantic import Field, JsonValue, model_validator
 
 from .schemas import Content, NonEmpty, PositiveWords, Record, WordRange
 
-Stage = Literal["plan", "draft", "audit", "polish"]
+Stage = Literal["plan", "draft", "expand_blog", "audit", "polish", "copyedit"]
 
 
 class SourceContext(Record):
@@ -53,11 +53,30 @@ class Polished(Record):
     comparisons: list[Comparison] = Field(min_length=2)
 
 
+class CopyEdits(Record):
+    comparisons: list[Comparison] = Field(min_length=2, max_length=8)
+
+
+class SectionParagraph(Record):
+    heading: NonEmpty
+    paragraph: NonEmpty
+
+
+class BlogAdditions(Record):
+    additions: list[SectionParagraph] = Field(min_length=1)
+
+
+class BlogExpansion(Record):
+    headings: list[str]
+    additional_words: PositiveWords
+
+
 class PromptData(Record):
     source: SourceContext
     outline: Outline | None = None
     content: Content | None = None
     feedback: list[str] = Field(default_factory=list)
+    expansion: BlogExpansion | None = None
 
 
 BOUNDARY = """You write and audit English GEO content. Return one JSON object matching the supplied
@@ -76,15 +95,27 @@ their total leaves room for an introduction, checklist and FAQ within the Blog w
 Set Blog intent to informational and PDP intent to transactional. Make guidance practical.""",
     "draft": """Apply the source and outline to produce Markdown Blog and PDP plus per-page Meta
 title and description. Write the Blog within source.blog_words and the PDP within 250–400
-English words. Use one H1 per page. Start every Blog H2 with a paragraph that directly answers
+English words. For a 1200-plus-word Blog, give each main buying dimension three substantial
+paragraphs and leave space for the checklist and FAQ. For the PDP, use every available
+catalog appearance/specification, the confirmed price, and confirmed care as appropriate.
+Use plain Markdown, with one H1 per page. Start every Blog H2 with a paragraph that directly answers
 its topic, including ## Buying checklist before its list and ## FAQ before its questions.
 Include a natural Markdown link whose destination is exactly source.product_path. Each page
 must have a ## FAQ with at least three distinct ### questions ending in ? and paragraph answers.
 Place product-specific Blog details in an explicitly named evidence or example section.
 On the PDP state enough distinct confirmed catalog attributes to trace at least five claims
-across the pages. Keep page and meta content factual. Use Markdown without HTML or code blocks.
-Keep at least two substantial paragraphs suitable for copy editing without changing facts.
+across the pages. Keep page and meta content factual. Leave all missing or unlisted attributes
+out of the copy altogether, including examples, comparisons, buyer questions and disclaimers.
+Choose buying questions that can be answered from explicit fields in the catalog.
+Keep several ordinary editorial paragraphs that can be edited without changing any facts.
 Resolve all feedback from any previous attempt. JSON-LD is assembled separately.""",
+    "expand_blog": """Return new standalone English buying-guide paragraphs to meet expansion.additional_words.
+Allocate the requested words among the supplied headings, using the exact heading strings as keys.
+Produce substantial original prose without repeating the supplied article or using filler.
+Write practical comparisons and questions a shopper can answer from the listed kinds of attributes.
+Use plain paragraphs with one line per paragraph. Keep generic advice independent of any named
+product and leave unlisted attributes, disclaimers, quantities and policy language out of it.
+Add enough complete paragraphs to reach the requested word count.""",
     "audit": """Audit every concrete assertion in Blog, PDP, and both metadata records.
 List each grounded assertion in evidence with its page, exact contiguous quote from the draft
 (visible text or original Markdown), exact confirmed_facts key, and unchanged JSON value/type.
@@ -102,4 +133,13 @@ required word range. Keep metadata factual. Return the complete edited content a
 two distinct comparison records. Each before and after must quote a complete matching paragraph
 verbatim from its respective Markdown page, with a specific English reason for the edit.
 Keep product details verbatim if the edit would risk meaning. Do not add a new product fact.""",
+    "copyedit": """Return targeted paragraph replacements for the two pages. Work on plain text
+paragraphs that have no Markdown formatting, avoid headings and lists, and quote each full
+original paragraph exactly as it appears, preserving punctuation. Edit at least two paragraphs.
+Make the reading clearer by replacing filler with concrete actions and shorter sentences.
+Remove AI stock phrases including elevate, delve, tapestry, game-changer, seamlessly, in today's
+fast-paced world and look no further. Avoid editing factual paragraphs when an introductory
+or transitional paragraph can be improved. Keep each replacement close to the original length,
+preserve every factual statement and number, and avoid adding new claims. Supply a brief
+reason per paragraph. Return only the replacement records, never the entire article.""",
 }

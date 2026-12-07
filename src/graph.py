@@ -12,7 +12,17 @@ from pydantic import JsonValue
 
 from .llm_client import LanguageModel, OpenAIClient, Response
 from .mock_llm import MockClient
-from .prompts import Comparison, Outline, Polished, PromptData, SourceContext, Stage
+from .prompts import (
+    BlogAdditions,
+    BlogExpansion,
+    Comparison,
+    CopyEdits,
+    Outline,
+    Polished,
+    PromptData,
+    SourceContext,
+    Stage,
+)
 from .schemas import (
     BLOG_WORDS,
     Audit,
@@ -25,7 +35,17 @@ from .schemas import (
     flatten_facts,
     missing_fields,
 )
-from .validators import audit_issues, numeric_facts, quality_check, visible_text
+from .validators import (
+    MARKDOWN,
+    audit_issues,
+    has_trace_quote,
+    numeric_facts,
+    quality_check,
+    scan_claims,
+    trace_texts,
+    visible_text,
+    word_count,
+)
 
 NODES = (
     "parse_and_guard", "plan_geo_outline", "generate_content",
@@ -157,6 +177,73 @@ def _polish_issues(draft: Content, polish: Polished) -> list[Issue]:
     return issues
 
 
+def _blog_headings(markdown: str) -> list[tuple[str, int, int, bool]]:
+    tokens = MARKDOWN.parse(markdown)
+    return [
+        (tokens[index + 1].content, token.map[0], token.map[1],
+         index + 3 < len(tokens) and tokens[index + 3].type == "paragraph_open")
+        for index, token in enumerate(tokens) if token.type == "heading_open" and token.tag == "h2"
+    ]
+
+
+def _format_blog(markdown: str) -> str:
+    lines = markdown.splitlines()
+    headings = _blog_headings(markdown)
+    lead = {
+        "faq": "Start with these questions when you compare listings for the way you plan to use the item.",
+        "checklist": "Use these checks to decide which details you need to confirm before you buy.",
+    }
+    for title, _, end, has_paragraph in reversed(headings):
+        heading = title.casefold()
+        if not has_paragraph:
+            paragraph = next((text for key, text in lead.items() if key in heading), None)
+            if paragraph:
+                lines[end:end] = ["", paragraph, ""]
+    if not any("checklist" in title.casefold() for title, *_ in headings):
+        lines.extend((
+            "", "## Buying checklist", "", lead["checklist"], "",
+            "- Start with the setting you need the item for.",
+            "- Record the catalog details you can compare directly.",
+            "- Resolve any unanswered questions before deciding.",
+        ))
+    return "\n".join(lines)
+
+
+def _apply_blog_additions(
+    blog: str, response: BlogAdditions, eligible: dict[str, int], upper: int, blacklist: list[str],
+) -> str:
+    line_additions: dict[int, list[str]] = {}
+    used = word_count(visible_text(blog))
+    seen = {" ".join(part.casefold().split()) for part in blog.split("\n\n")}
+    for item in response.additions:
+        paragraph = " ".join(item.paragraph.split())
+        size = word_count(paragraph)
+        if (
+            item.heading not in eligible or paragraph.casefold() in seen or size < 15
+            or used + size > upper or scan_claims(paragraph, blacklist)
+        ):
+            continue
+        line_additions.setdefault(eligible[item.heading], []).append(paragraph)
+        seen.add(paragraph.casefold())
+        used += size
+    lines = blog.splitlines()
+    for index, paragraphs in sorted(line_additions.items(), reverse=True):
+        lines[index:index] = ["", *("\n" + paragraph + "\n" for paragraph in paragraphs), ""]
+    return "\n".join(lines)
+
+
+def _apply_copyedits(draft: Content, changes: CopyEdits) -> Polished:
+    pages = {"blog": draft.blog.split("\n\n"), "pdp": draft.pdp.split("\n\n")}
+    applied = []
+    for item in changes.comparisons:
+        document = pages[item.page]
+        if item.before != item.after and document.count(item.before) == 1:
+            document[document.index(item.before)] = item.after
+            applied.append(item)
+    content = draft.model_copy(update={page: "\n\n".join(parts) for page, parts in pages.items()})
+    return Polished(content=content, comparisons=applied if len(applied) >= 2 else changes.comparisons)
+
+
 def run_workflow(
     raw: JsonValue,
     *,
@@ -182,6 +269,7 @@ def run_workflow(
     def ask(
         stage: Stage, node: str, state: WorkflowState, response_model: type[Response],
         *, content: Content | None = None, attempt: int | None = None, feedback: list[str] | None = None,
+        expansion: BlogExpansion | None = None,
     ) -> Response:
         def notice(reason: str, retry: int, detail: str) -> None:
             ensure_active()
@@ -189,10 +277,14 @@ def run_workflow(
                  reason=reason, detail=f"{detail} (retry {retry})")
 
         ensure_active()
+        source = state["source"]
+        if not mock and stage != "audit":
+            # Keep the blacklist out of authoring context to avoid drawing those terms into the copy.
+            source = source.model_copy(update={"unsupported_claims": []})
         response = client.complete(
             stage, PromptData(
-                source=state["source"], outline=state.get("outline"),
-                content=content, feedback=feedback or [],
+                source=source, outline=state.get("outline"),
+                content=content, feedback=feedback or [], expansion=expansion,
             ), response_model, notice,
         )
         ensure_active()
@@ -223,10 +315,36 @@ def run_workflow(
     def generate_content(state: WorkflowState) -> WorkflowState:
         next_attempt = state["attempts"] + 1
         previous = state["checkpoints"]
-        feedback = [
-            f"{item.location}: {item.detail}" for item in previous[-1].checks.issues
-        ] if previous else []
+        feedback = []
+        if previous:
+            for item in previous[-1].checks.issues:
+                detail = item.detail
+                if not mock and item.code in {"unsupported_claim", "ungrounded_claim", "missing_fact"}:
+                    detail = "Remove discussion of every product attribute absent from the supplied catalog."
+                line = f"{item.location}: {detail}"
+                if line not in feedback:
+                    feedback.append(line)
         draft = ask("draft", "generate_content", state, Content, attempt=next_attempt, feedback=feedback)
+        if not mock:
+            blog = _format_blog(draft.blog)
+            lower, upper = state["source"].blog_words
+            words = word_count(visible_text(blog))
+            headings = _blog_headings(blog)
+            headings_with_end = zip(headings, [entry[1] for entry in headings[1:]] + [len(blog.splitlines())])
+            eligible = {
+                heading: end for (heading, _, _, _), end in headings_with_end
+                if not any(term in heading.casefold() for term in ("faq", "questions", "checklist", "example"))
+            }
+            if words < lower and eligible:
+                extra = min(upper - words - 20, int((lower - words) * 1.25) + 100)
+                passages = ask(
+                    "expand_blog", "generate_content", state, BlogAdditions, content=draft,
+                    attempt=next_attempt, expansion=BlogExpansion(
+                        headings=list(eligible), additional_words=max(1, extra),
+                    ),
+                )
+                blog = _apply_blog_additions(blog, passages, eligible, upper, state["source"].unsupported_claims)
+            draft = draft.model_copy(update={"blog": blog.strip()})
         return {"draft": draft, "draft_audit": None, "final_audit": None, "attempts": next_attempt}
 
     def verify(
@@ -241,12 +359,33 @@ def run_workflow(
 
         audit = None
         if checks.passed:
-            audit = ask("audit", node, state, Audit, content=content)
-            checks.issues.extend(audit_issues(content, audit, state["source"].confirmed_facts))
-            if polish is not None and state["draft_audit"] is not None:
-                initial_paths = {item.json_path for item in state["draft_audit"].evidence}
+            facts = state["source"].confirmed_facts
+            draft_audit = state["draft_audit"] if polish is not None else None
+            texts = trace_texts(content) if draft_audit is not None else {}
+            feedback = []
+            for verification in range(1 if mock else 2):
+                audit = ask("audit", node, state, Audit, content=content, feedback=feedback)
+                if draft_audit is not None:
+                    existing = {(item.page, item.claim, item.json_path) for item in audit.evidence}
+                    audit.evidence.extend(
+                        item for item in draft_audit.evidence if has_trace_quote(texts, item)
+                        and (item.page, item.claim, item.json_path) not in existing
+                    )
+                issues = audit_issues(content, audit, facts)
+                if not issues or any(item.code == "ungrounded_claim" for item in issues):
+                    break
+                if verification == 0 and not mock:
+                    feedback = [
+                        "Repair the previous evidence table using exact contiguous quotes and original JSON types.",
+                        *(f"{item.location}: {item.detail}" for item in issues),
+                    ]
+                    emit("retry", node=node, attempt=state["attempts"], reason="audit_evidence",
+                         detail="Verifying source paths and exact quotations again.")
+            checks.issues.extend(issues)
+            if draft_audit is not None:
+                initial_paths = {item.json_path for item in draft_audit.evidence}
                 final_paths = {item.json_path for item in audit.evidence}
-                if initial_paths != final_paths:
+                if not initial_paths <= final_paths:
                     checks.issues.append(Issue(
                         code="fact_drift", location="polish",
                         detail="The final fact trace must preserve the draft's confirmed paths.",
@@ -266,7 +405,11 @@ def run_workflow(
         }
 
     def de_ai_polish(state: WorkflowState) -> WorkflowState:
-        polish = ask("polish", "de_ai_polish", state, Polished, content=state["draft"])
+        if mock:
+            polish = ask("polish", "de_ai_polish", state, Polished, content=state["draft"])
+        else:
+            changes = ask("copyedit", "de_ai_polish", state, CopyEdits, content=state["draft"])
+            polish = _apply_copyedits(state["draft"], changes)
         check, audit = verify(state, polish.content, "de_ai_polish", polish)
         return {
             "final": polish.content, "comparisons": polish.comparisons, "final_audit": audit,

@@ -270,20 +270,22 @@ def audit_issues(
         for item in audit.unsupported
     ]
     claims: set[str] = set()
+    paths: set[str] = set()
     for entry in audit.evidence:
         quote = clean(entry.claim)
         if entry.json_path not in confirmed_facts or not same_json(
             entry.exact_value, confirmed_facts[entry.json_path]
         ):
             issues.append(Issue(code="fact_value", location=entry.page, detail=entry.json_path))
-        elif not any(quote in text for text in texts[entry.page]):
+        elif not any(re.search(r"(?<!\w)" + re.escape(quote) + r"(?!\w)", text) for text in texts[entry.page]):
             issues.append(Issue(code="fact_quote", location=entry.page, detail=entry.claim))
         elif entry.page in {"blog", "pdp"}:
             claims.add(quote.casefold())
+            paths.add(entry.json_path)
 
-    if len(claims) < 5:
+    if len(claims) < 5 or len(paths) < 5:
         issues.append(Issue(
             code="fact_count", location="audit",
-            detail=f"Found {len(claims)} distinct grounded page claims. Include at least five.",
+            detail=f"Found {len(claims)} distinct claims across {len(paths)} facts. Include at least five of each.",
         ))
     return issues

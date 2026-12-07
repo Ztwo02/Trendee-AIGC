@@ -3,26 +3,15 @@
 import argparse
 import sys
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 from pydantic import ValidationError
 
+from .artifacts import write_artifacts
+from .evaluation import configure_eval
 from .examples import ROOT, read_input
 from .graph import NodeEvent, run_workflow
 from .llm_client import LLMError
-
-
-def write_artifacts(output: Path, artifacts: dict[str, str]) -> None:
-    if output.exists():
-        raise FileExistsError(f"Output directory already exists: {output}")
-    output.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=output.parent, prefix=".trendee-") as temporary:
-        bundle = Path(temporary) / "bundle"
-        bundle.mkdir()
-        for name, value in artifacts.items():
-            (bundle / name).write_text(value, encoding="utf-8", newline="\n")
-        bundle.rename(output)
 
 
 def _progress(event: NodeEvent) -> None:
@@ -74,6 +63,8 @@ def main(argv: list[str] | None = None) -> int:
     generation.add_argument("--scenario", choices=("normal", "unsupported_claim", "missing_data"), default="normal")
     generation.add_argument("--user-extra-request", help="Optional untrusted request for the guard to isolate.")
     generation.set_defaults(run=generate)
+
+    configure_eval(subcommands.add_parser("eval", help="Run the four catalog evaluation cases."))
 
     server = subcommands.add_parser("serve", help="Serve the FastAPI Web console.")
     server.add_argument("--host", default="127.0.0.1")

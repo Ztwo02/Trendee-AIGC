@@ -17,6 +17,7 @@ from .schemas import (
     ProductInput,
     QualityCheck,
     TraceEntry,
+    UnsupportedFinding,
     WordRange,
     build_jsonld,
     missing_fields,
@@ -267,7 +268,7 @@ def trace_texts(content: Content) -> dict[str, tuple[str, ...]]:
     }
 
 
-def has_trace_quote(texts: dict[str, tuple[str, ...]], entry: TraceEntry) -> bool:
+def has_trace_quote(texts: dict[str, tuple[str, ...]], entry: TraceEntry | UnsupportedFinding) -> bool:
     quoted = r"(?<!\w)" + re.escape(_clean(entry.claim)) + r"(?!\w)"
     return any(re.search(quoted, text) for text in texts[entry.page])
 

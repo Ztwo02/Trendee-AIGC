@@ -192,12 +192,21 @@ def _blog_headings(markdown: str) -> list[tuple[str, int, int, bool]]:
     ]
 
 
-def _clean_buying_guide(markdown: str, blacklist: list[str]) -> str:
+def _clean_buying_guide(markdown: str, source: SourceContext) -> str:
+    blacklist = source.unsupported_claims
+    product_names = re.compile(
+        r"(?<!\w)(?:" + "|".join(re.escape(name) for name in (source.name, source.brand)) + r")(?!\w)"
+    )
+
+    def blocked(copy: str) -> bool:
+        text = visible_text(copy)
+        return bool(product_names.search(text) or scan_claims(text, blacklist))
+
     lines = markdown.splitlines()
     tokens = MARKDOWN.parse(markdown)
     for index in range(len(tokens) - 1, 0, -1):
         token = tokens[index]
-        if token.type != "inline" or token.map is None or not scan_claims(visible_text(token.content), blacklist):
+        if token.type != "inline" or token.map is None or not blocked(token.content):
             continue
         start, end = token.map
         if tokens[index - 1].type == "paragraph_open":
@@ -206,7 +215,7 @@ def _clean_buying_guide(markdown: str, blacklist: list[str]) -> str:
             prose = raw[prefix.end():] if prefix else raw
             safe = [
                 part for part in re.split(r"(?<=[.!?])\s+", prose)
-                if not scan_claims(visible_text(part), blacklist)
+                if not blocked(part)
             ]
             if safe:
                 lines[start:end] = [(prefix[0] if prefix else "") + " ".join(safe)]
@@ -427,7 +436,7 @@ def run_workflow(
             authored = ask("draft", "generate_content", state, LiveDraft, attempt=next_attempt, feedback=feedback)
             blacklist = source.unsupported_claims
             lower, upper = source.blog_words
-            blog = _format_blog(_clean_buying_guide(authored.blog, blacklist), source.product_path)
+            blog = _format_blog(_clean_buying_guide(authored.blog, source), source.product_path)
             blog = _trim_blog(blog, lower, upper)
             introduction = " ".join(visible_text(authored.pdp_intro).split())
             if scan_claims(introduction, blacklist) or not 23 <= word_count(introduction) <= 45:
@@ -480,13 +489,17 @@ def run_workflow(
         if checks.passed:
             facts = state["source"].confirmed_facts
             draft_audit = state["draft_audit"] if polish is not None else None
-            texts = trace_texts(content) if not mock or draft_audit is not None else {}
+            texts = trace_texts(content)
             fixed = [
                 item for item in catalog_trace(state["source"]) if has_trace_quote(texts, item)
             ] if not mock else []
             feedback = []
             for verification in range(1 if mock else 2):
                 audit = ask("audit", node, state, Audit, content=content, feedback=feedback, fixed_evidence=fixed)
+                if not mock:
+                    # A verifier may propose text that the page never made. Only evaluate actual quotations.
+                    audit.evidence = [item for item in audit.evidence if has_trace_quote(texts, item)]
+                    audit.unsupported = [item for item in audit.unsupported if has_trace_quote(texts, item)]
                 audit.evidence = [
                     *fixed,
                     *(item for item in audit.evidence if item not in fixed),

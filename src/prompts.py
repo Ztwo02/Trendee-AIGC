@@ -114,7 +114,8 @@ four or five H2 buying dimensions, ## Buying checklist with its list, and ## FAQ
 distinct ### questions and paragraph answers. Open every H2 with a direct-answer paragraph.
 Write within source.blog_words. For the 1200-plus-word option, aim for three substantial
 paragraphs under each core buying dimension. Frame advice around the scenarios and the
-kinds of confirmed fields. Keep the buying guide general and leave all attributes or policies
+kinds of confirmed fields. Keep the buying guide general and avoid measurements, timings
+or performance examples that could be attributed to a specific product. Leave attributes or policies
 absent from the catalog out of examples, questions and disclaimers. Avoid naming or assessing
 the featured product in the Blog because the application appends the catalog example and link.
 Write pdp_intro as a single paragraph of 27–42 words about how a shopper can use the facts
@@ -128,8 +129,8 @@ Use plain paragraphs with one line per paragraph. Keep generic advice independen
 product and leave unlisted attributes, disclaimers, quantities and policy language out of it.
 Add enough complete paragraphs to reach the requested word count.""",
     "audit": """Audit concrete assertions about the named product in both pages and metadata.
-The fixed_evidence array already covers catalog lines copied verbatim into the PDP. Check the
-rest of the text. For each additional grounded assertion include a verbatim contiguous quote,
+Check the fixed_evidence array against the PDP and confirmed facts, then audit the rest of the text.
+For each additional grounded assertion include a verbatim contiguous quote,
 its page, a key copied from confirmed_facts, and that key's unchanged JSON value and type.
 Use the listed array indexes for array items. Do not cite metadata fields as evidence.
 Use unsupported only for an actual extra assertion about this product that lacks exact support.

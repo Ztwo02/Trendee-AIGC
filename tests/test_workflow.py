@@ -7,7 +7,7 @@ from src.examples import DATA_DIR, EXAMPLES, read_input
 from src.graph import NODES, run_workflow
 from src.mock_llm import BLOG_DRAFT, BLOG_FINAL, MockClient
 from src.prompts import Comparison, CopyEdits, LiveDraft
-from src.schemas import Audit, Content
+from src.schemas import Audit, Content, TraceEntry, UnsupportedFinding
 from src.validators import visible_text, word_count
 
 FILES = {
@@ -133,7 +133,13 @@ def test_live_guide_uses_grounded_pdp_and_sanitizes_blog():
             if stage == "audit":
                 assert len(data.fixed_evidence) >= 5
                 assert not data.source.unsupported_claims
-                return Audit(evidence=[], unsupported=[])
+                return Audit(
+                    evidence=[TraceEntry(page="pdp", claim="An invented quote", exact_value=59,
+                                         json_path="product.facts.price.value")],
+                    unsupported=[UnsupportedFinding(
+                        page="blog", claim="A statement absent from the article", reason="Not in the catalog",
+                    )],
+                )
             if stage == "copyedit":
                 return CopyEdits(comparisons=[
                     Comparison(page="blog", before=BLOG_DRAFT, after=BLOG_FINAL,
@@ -152,4 +158,5 @@ def test_live_guide_uses_grounded_pdp_and_sanitizes_blog():
     assert "free 30-day returns" not in result.artifacts["blog.md"]
     assert 1200 <= word_count(visible_text(result.artifacts["blog.md"])) <= 1500
     assert "59 USD" in result.artifacts["pdp.md"]
+    assert "An invented quote" not in result.artifacts["fact_trace.json"]
     assert result.qa.grounded_claims >= 5

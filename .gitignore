@@ -1,0 +1,33 @@
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.uv-cache/
+
+# Editor and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local assignment materials and run output
+/Phase1.md
+/Phase2.md
+/github.md
+/implementation_plan.md
+/AIGC_exam_data/
+/deliverables/images/raw/
+/deliverables/local-*/
+*.tmp

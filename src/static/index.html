@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f6fb">
+  <title>GEO 内容工作台 · Trendee</title>
+  <link rel="stylesheet" href="/static/workbench.css">
+  <script defer src="/static/workbench.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">跳到工作台</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Trendee GEO Studio 首页">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span><strong>Trendee</strong><span>GEO Studio</span></span>
+      </a>
+      <nav aria-label="工作台导航">
+        <a class="nav-link current" href="#workspace">
+          <span class="nav-icon dashboard-icon" aria-hidden="true"></span>工作台
+        </a>
+        <a class="nav-link" href="#review">
+          <span class="nav-icon file-icon" aria-hidden="true"></span>交付审阅
+        </a>
+        <a class="nav-link" href="/docs">
+          <span class="nav-icon api-icon" aria-hidden="true"></span>API 文档
+        </a>
+      </nav>
+      <div class="sidebar-footer"><span class="connection-dot" aria-hidden="true"></span>本地控制台</div>
+    </aside>
+
+    <main id="workspace" tabindex="-1">
+      <div class="topbar"><span>内容生产</span><span class="workspace-label">GEO Workflow</span></div>
+      <div class="workspace">
+        <header class="intro">
+          <div>
+            <h1>GEO 内容工作台</h1>
+            <p>从已确认的商品事实生成英文选购指南和产品详情页，逐步查看质检与溯源。</p>
+          </div>
+          <div class="run-status" id="run-status" data-state="idle" role="status">
+            <span class="status-dot" aria-hidden="true"></span><span id="status-label">等待运行</span>
+          </div>
+        </header>
+
+        <div class="runner">
+          <section class="panel settings" aria-labelledby="settings-title">
+            <h2 id="settings-title">运行设置</h2>
+            <form id="run-form">
+              <div class="field">
+                <label for="scenario">测试场景</label>
+                <select id="scenario" aria-describedby="scenario-detail" disabled>
+                  <option value="">正在加载…</option>
+                </select>
+                <p id="scenario-detail" class="hint">从预设商品数据开始。</p>
+              </div>
+              <div class="field">
+                <label for="mode">生成模式</label>
+                <select id="mode" aria-describedby="mode-detail">
+                  <option value="mock">离线 Mock</option>
+                  <option value="live" disabled>实时模型</option>
+                </select>
+                <p id="mode-detail" class="hint">离线模式无需 API 密钥。</p>
+              </div>
+              <label class="checkbox-row">
+                <input type="checkbox" id="json-words">
+                <span>使用 JSON 的 Blog 字数范围<small>默认 1200–1500 词</small></span>
+              </label>
+              <div class="controls">
+                <button class="primary" id="run-button" type="submit" disabled>
+                  <span class="run-icon" aria-hidden="true"></span><span id="run-label">运行工作流</span>
+                </button>
+                <button class="secondary" id="stop-button" type="button" hidden>停止</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel pipeline" aria-labelledby="workflow-title">
+            <header class="panel-header">
+              <div><h2 id="workflow-title">实时工作流</h2><p>查看节点状态、执行耗时和模型用量。</p></div>
+              <output id="step-count" class="step-count" aria-label="已完成节点">0 / 6</output>
+            </header>
+            <ol class="workflow" aria-label="工作流节点">
+              <li data-node="parse_and_guard" data-state="idle">
+                <span class="step-index" aria-hidden="true">1</span>
+                <div><strong>解析与防诱导</strong><span class="step-detail">等待执行</span></div>
+              </li>
+              <li data-node="plan_geo_outline" data-state="idle">
+                <span class="step-index" aria-hidden="true">2</span>
+                <div><strong>规划选购大纲</strong><span class="step-detail">等待执行</span></div>
+              </li>
+              <li data-node="generate_content" data-state="idle">
+                <span class="step-index" aria-hidden="true">3</span>
+                <div><strong>生成 Blog 与 PDP</strong><span class="step-detail">等待执行</span></div>
+              </li>
+              <li data-node="fact_check_and_qa" data-state="idle">
+                <span class="step-index" aria-hidden="true">4</span>
+                <div><strong>事实核查与质检</strong><span class="step-detail">等待执行</span></div>
+              </li>
+              <li data-node="de_ai_polish" data-state="idle">
+                <span class="step-index" aria-hidden="true">5</span>
+                <div><strong>去 AI 味润色</strong><span class="step-detail">等待执行</span></div>
+              </li>
+              <li data-node="export_artifacts" data-state="idle">
+                <span class="step-index" aria-hidden="true">6</span>
+                <div><strong>导出交付文件</strong><span class="step-detail">等待执行</span></div>
+              </li>
+            </ol>
+            <div class="retry-line" id="retry-line">
+              <span class="loop-icon" aria-hidden="true"></span>
+              <span id="retry-label">质检退回重写 · 最多 2 次</span>
+            </div>
+            <dl class="telemetry">
+              <div><dt>累计耗时</dt><dd id="elapsed">—</dd></div>
+              <div><dt>输入 Tokens</dt><dd id="input-tokens">—</dd></div>
+              <div><dt>输出 Tokens</dt><dd id="output-tokens">—</dd></div>
+            </dl>
+          </section>
+        </div>
+
+        <p id="run-message" class="run-message" role="alert" hidden></p>
+
+        <section class="panel review" id="review" aria-labelledby="review-title">
+          <header class="panel-header">
+            <div><h2 id="review-title">交付审阅</h2><p id="result-summary">运行通过后可预览并下载交付文件。</p></div>
+            <button type="button" class="secondary" id="download" disabled>
+              <span class="download-icon" aria-hidden="true"></span>下载当前文件
+            </button>
+          </header>
+          <div class="tabs" role="tablist" aria-label="审阅视图">
+            <button id="tab-preview" role="tab" aria-controls="pane-preview" aria-selected="true">GEO 预览</button>
+            <button id="tab-schema" role="tab" aria-controls="pane-schema" aria-selected="false" tabindex="-1">JSON-LD</button>
+            <button id="tab-trace" role="tab" aria-controls="pane-trace" aria-selected="false" tabindex="-1">事实溯源</button>
+            <button id="tab-polish" role="tab" aria-controls="pane-polish" aria-selected="false" tabindex="-1">润色对比</button>
+            <button id="tab-qa" role="tab" aria-controls="pane-qa" aria-selected="false" tabindex="-1">质检报告</button>
+            <button id="tab-gallery" role="tab" aria-controls="pane-gallery" aria-selected="false" tabindex="-1">视觉资产</button>
+          </div>
+          <div class="pane" id="pane-preview" role="tabpanel" aria-labelledby="tab-preview" tabindex="0">
+            <div class="empty" id="preview-empty">
+              <span class="empty-file" aria-hidden="true"></span>
+              <strong>等待首个交付结果</strong>
+              <p>选择测试场景并运行工作流，在这里查看英文 Blog 和 PDP。</p>
+            </div>
+            <div id="preview-content" hidden>
+              <div class="preview-toolbar">
+                <div class="segmented" role="group" aria-label="预览页面">
+                  <button type="button" id="preview-blog" aria-pressed="true">Blog</button>
+                  <button type="button" id="preview-pdp" aria-pressed="false">PDP</button>
+                </div>
+                <span id="preview-count" class="hint"></span>
+              </div>
+              <article class="editorial" id="article-preview" lang="en"></article>
+            </div>
+          </div>
+          <div class="pane" id="pane-schema" role="tabpanel" aria-labelledby="tab-schema" tabindex="0" hidden></div>
+          <div class="pane" id="pane-trace" role="tabpanel" aria-labelledby="tab-trace" tabindex="0" hidden></div>
+          <div class="pane" id="pane-polish" role="tabpanel" aria-labelledby="tab-polish" tabindex="0" hidden></div>
+          <div class="pane" id="pane-qa" role="tabpanel" aria-labelledby="tab-qa" tabindex="0" hidden></div>
+          <div class="pane" id="pane-gallery" role="tabpanel" aria-labelledby="tab-gallery" tabindex="0" hidden></div>
+        </section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

@@ -5,7 +5,9 @@ import pytest
 from src import cli
 from src.examples import DATA_DIR, EXAMPLES, read_input
 from src.graph import NODES, run_workflow
-from src.mock_llm import MockClient
+from src.mock_llm import BLOG_DRAFT, BLOG_FINAL, MockClient
+from src.prompts import Comparison, CopyEdits, LiveDraft
+from src.schemas import Audit, Content
 
 FILES = {
     "blog.md", "pdp.md", "meta_and_schema.json", "fact_trace.json",
@@ -106,3 +108,43 @@ def test_cli_exports_utf8_bundle_and_protects_an_existing_output(tmp_path):
     before = (path / "pdp.md").read_bytes()
     assert cli.main(args) == 1
     assert (path / "pdp.md").read_bytes() == before
+
+
+def test_live_guide_uses_grounded_pdp_and_sanitizes_blog():
+    introduction = (
+        "Read the catalog first and decide which details you want to compare. "
+        "Think about the situations you plan to use the product in and make a shortlist."
+    )
+
+    class LiveFixture(MockClient):
+        def complete(self, stage, data, model, notice):
+            if stage == "draft":
+                full = super().complete(stage, data, Content, notice)
+                original = full.blog.replace("[Everyday Linen Shirt product page](/products/everyday-linen-shirt)",
+                                             "the product page")
+                return LiveDraft(
+                    blog=original + "\n\nSome products come with free 30-day returns.",
+                    blog_meta=full.meta.blog, pdp_intro=introduction,
+                )
+            if stage == "audit":
+                assert len(data.fixed_evidence) >= 5
+                assert not data.source.unsupported_claims
+                return Audit(evidence=[], unsupported=[])
+            if stage == "copyedit":
+                return CopyEdits(comparisons=[
+                    Comparison(page="blog", before=BLOG_DRAFT, after=BLOG_FINAL,
+                               reason="Replace the opening stock phrase with a concrete action."),
+                    Comparison(page="pdp", before=introduction, after=(
+                        "Picture the first time you would use the product. Scan the confirmed details below "
+                        "and focus on the ones that would change your choice."
+                    ), reason="Lead with the reader's decision."),
+                ])
+            return super().complete(stage, data, model, notice)
+
+    raw, _ = read_input(DATA_DIR / "AIGC_LUMA_product.json")
+    result = run_workflow(raw, provider=LiveFixture())
+    assert result.qa.passed and result.qa.mode == "live"
+    assert "(/products/everyday-linen-shirt)" in result.artifacts["blog.md"]
+    assert "free 30-day returns" not in result.artifacts["blog.md"]
+    assert "59 USD" in result.artifacts["pdp.md"]
+    assert result.qa.grounded_claims >= 5

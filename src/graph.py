@@ -1,6 +1,7 @@
 """Six LangGraph nodes shared by the CLI and Web console."""
 
 import json
+import re
 from collections.abc import Callable
 from dataclasses import replace
 from itertools import pairwise
@@ -10,6 +11,7 @@ from typing import Literal, TypedDict
 from langgraph.graph import END, START, StateGraph
 from pydantic import JsonValue
 
+from .catalog_copy import catalog_trace, render_product_page
 from .llm_client import LanguageModel, OpenAIClient, Response
 from .mock_llm import MockClient
 from .prompts import (
@@ -17,6 +19,7 @@ from .prompts import (
     BlogExpansion,
     Comparison,
     CopyEdits,
+    LiveDraft,
     Outline,
     Polished,
     PromptData,
@@ -28,9 +31,12 @@ from .schemas import (
     Audit,
     Content,
     Issue,
+    Metadata,
+    PageMeta,
     ProductInput,
     QualityCheck,
     Record,
+    TraceEntry,
     build_jsonld,
     flatten_facts,
     missing_fields,
@@ -186,25 +192,78 @@ def _blog_headings(markdown: str) -> list[tuple[str, int, int, bool]]:
     ]
 
 
-def _format_blog(markdown: str) -> str:
+def _clean_buying_guide(markdown: str, blacklist: list[str]) -> str:
+    lines = markdown.splitlines()
+    tokens = MARKDOWN.parse(markdown)
+    for index in range(len(tokens) - 1, 0, -1):
+        token = tokens[index]
+        if token.type != "inline" or token.map is None or not scan_claims(visible_text(token.content), blacklist):
+            continue
+        start, end = token.map
+        if tokens[index - 1].type == "paragraph_open":
+            raw = " ".join(lines[start:end])
+            prefix = re.match(r"^\s*(?:[-*+]|\d+[.)])\s+", raw)
+            prose = raw[prefix.end():] if prefix else raw
+            safe = [
+                part for part in re.split(r"(?<=[.!?])\s+", prose)
+                if not scan_claims(visible_text(part), blacklist)
+            ]
+            if safe:
+                lines[start:end] = [(prefix[0] if prefix else "") + " ".join(safe)]
+            elif prefix:
+                lines[start:end] = []
+            else:
+                lines[start:end] = ["Check the catalog for details you need to compare before deciding."]
+        elif tokens[index - 1].type == "heading_open":
+            tag = tokens[index - 1].tag
+            label = "What details should I confirm?" if tag == "h3" else "Details to confirm"
+            lines[start:end] = ["#" * int(tag[1:]) + " " + label]
+    return "\n".join(lines)
+
+
+def _format_blog(markdown: str, product_path: str) -> str:
     lines = markdown.splitlines()
     headings = _blog_headings(markdown)
     lead = {
         "faq": "Start with these questions when you compare listings for the way you plan to use the item.",
         "checklist": "Use these checks to decide which details you need to confirm before you buy.",
     }
-    for title, _, end, has_paragraph in reversed(headings):
+    checklist = False
+    for index in range(len(headings) - 1, -1, -1):
+        title, _, end, has_paragraph = headings[index]
         heading = title.casefold()
+        if "checklist" in heading:
+            checklist = True
+            end_of_section = headings[index + 1][1] if index + 1 < len(headings) else len(lines)
+            end_of_section = next(
+                (line for line in range(end, end_of_section) if re.match(r"^#{1,6}\s+", lines[line])),
+                end_of_section,
+            )
+            if not any(re.match(r"^\s*(?:[-*+]|\d+[.)])\s+", line) for line in lines[end:end_of_section]):
+                lines[end_of_section:end_of_section] = [
+                    "", "- Start with the setting you need the item for.",
+                    "- Record the catalog details you can compare directly.",
+                    "- Resolve unanswered questions before deciding.", "",
+                ]
         if not has_paragraph:
             paragraph = next((text for key, text in lead.items() if key in heading), None)
             if paragraph:
                 lines[end:end] = ["", paragraph, ""]
-    if not any("checklist" in title.casefold() for title, *_ in headings):
+    if not checklist:
         lines.extend((
             "", "## Buying checklist", "", lead["checklist"], "",
             "- Start with the setting you need the item for.",
             "- Record the catalog details you can compare directly.",
             "- Resolve any unanswered questions before deciding.",
+        ))
+    if not any(
+        child.type == "link_open" and child.attrGet("href") == product_path
+        for token in MARKDOWN.parse("\n".join(lines)) for child in token.children or []
+    ):
+        lines.extend((
+            "", "## Catalog example", "",
+            (f"Apply the checklist to the [product detail page]({product_path}) "
+            "by comparing its confirmed fields with the requirements you identified for your own routine."),
         ))
     return "\n".join(lines)
 
@@ -270,6 +329,7 @@ def run_workflow(
         stage: Stage, node: str, state: WorkflowState, response_model: type[Response],
         *, content: Content | None = None, attempt: int | None = None, feedback: list[str] | None = None,
         expansion: BlogExpansion | None = None,
+        fixed_evidence: list[TraceEntry] | None = None,
     ) -> Response:
         def notice(reason: str, retry: int, detail: str) -> None:
             ensure_active()
@@ -278,13 +338,14 @@ def run_workflow(
 
         ensure_active()
         source = state["source"]
-        if not mock and stage != "audit":
+        if not mock:
             # Keep the blacklist out of authoring context to avoid drawing those terms into the copy.
             source = source.model_copy(update={"unsupported_claims": []})
         response = client.complete(
             stage, PromptData(
                 source=source, outline=state.get("outline"),
                 content=content, feedback=feedback or [], expansion=expansion,
+                fixed_evidence=fixed_evidence or [],
             ), response_model, notice,
         )
         ensure_active()
@@ -324,10 +385,32 @@ def run_workflow(
                 line = f"{item.location}: {detail}"
                 if line not in feedback:
                     feedback.append(line)
-        draft = ask("draft", "generate_content", state, Content, attempt=next_attempt, feedback=feedback)
-        if not mock:
-            blog = _format_blog(draft.blog)
-            lower, upper = state["source"].blog_words
+        if mock:
+            draft = ask("draft", "generate_content", state, Content, attempt=next_attempt, feedback=feedback)
+        else:
+            source = state["source"]
+            authored = ask("draft", "generate_content", state, LiveDraft, attempt=next_attempt, feedback=feedback)
+            blacklist = source.unsupported_claims
+            blog = _format_blog(_clean_buying_guide(authored.blog, blacklist), source.product_path)
+            introduction = " ".join(visible_text(authored.pdp_intro).split())
+            if scan_claims(introduction, blacklist) or not 23 <= word_count(introduction) <= 45:
+                introduction = (
+                    "Start with the catalog details and the way you expect to use the product. "
+                    "Compare the attributes that matter for your routine before deciding which option to buy."
+                )
+            blog_meta = authored.blog_meta
+            if scan_claims(f"{blog_meta.title}\n{blog_meta.description}", blacklist):
+                blog_meta = PageMeta(title=source.blog_topic, description=(
+                    "Compare practical buying criteria and use a checklist to review confirmed catalog details."
+                ))
+            draft = Content(
+                blog=blog, pdp=render_product_page(source, introduction),
+                meta=Metadata(blog=blog_meta, pdp=PageMeta(
+                    title=f"{source.name} | {source.brand}",
+                    description="Review confirmed catalog details, suggested uses and answers to buying questions.",
+                )),
+            )
+            lower, upper = source.blog_words
             words = word_count(visible_text(blog))
             headings = _blog_headings(blog)
             headings_with_end = zip(headings, [entry[1] for entry in headings[1:]] + [len(blog.splitlines())])
@@ -343,7 +426,7 @@ def run_workflow(
                         headings=list(eligible), additional_words=max(1, extra),
                     ),
                 )
-                blog = _apply_blog_additions(blog, passages, eligible, upper, state["source"].unsupported_claims)
+                blog = _apply_blog_additions(blog, passages, eligible, upper, blacklist)
             draft = draft.model_copy(update={"blog": blog.strip()})
         return {"draft": draft, "draft_audit": None, "final_audit": None, "attempts": next_attempt}
 
@@ -361,10 +444,17 @@ def run_workflow(
         if checks.passed:
             facts = state["source"].confirmed_facts
             draft_audit = state["draft_audit"] if polish is not None else None
-            texts = trace_texts(content) if draft_audit is not None else {}
+            texts = trace_texts(content) if not mock or draft_audit is not None else {}
+            fixed = [
+                item for item in catalog_trace(state["source"]) if has_trace_quote(texts, item)
+            ] if not mock else []
             feedback = []
             for verification in range(1 if mock else 2):
-                audit = ask("audit", node, state, Audit, content=content, feedback=feedback)
+                audit = ask("audit", node, state, Audit, content=content, feedback=feedback, fixed_evidence=fixed)
+                audit.evidence = [
+                    *fixed,
+                    *(item for item in audit.evidence if item not in fixed),
+                ]
                 if draft_audit is not None:
                     existing = {(item.page, item.claim, item.json_path) for item in audit.evidence}
                     audit.evidence.extend(
@@ -443,7 +533,9 @@ def run_workflow(
         if state["attempts"] > MAX_REWRITES:
             return "stop"
         emit("retry", node=source, attempt=state["attempts"] + 1, reason="qa_rewrite",
-             detail="Quality checks returned feedback for a rewrite.", retry_target="generate_content")
+             detail="Quality checks returned feedback for a rewrite. "
+                    + " ".join(issue.detail for issue in state["checkpoints"][-1].checks.issues[:3]),
+             retry_target="generate_content")
         return "retry"
 
     def observe(name: str, node: Callable[[WorkflowState], WorkflowState]):

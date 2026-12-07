@@ -127,7 +127,10 @@ def test_live_guide_uses_grounded_pdp_and_sanitizes_blog():
                 extension = "Each buyer can write a separate note for every detail that affects a frequent decision. "
                 original = sections[0] + "\n\n" + extension * 19 + "\n\n## Buying checklist" + sections[1]
                 return LiveDraft(
-                    blog=original + "\n\nSome products come with free 30-day returns.",
+                    blog=original + (
+                        "\n\nSome products come with free 30-day returns."
+                        "\n\nA familiar routine can fit seamlessly around an existing choice."
+                    ),
                     blog_meta=full.meta.blog, pdp_intro=introduction,
                 )
             if stage == "audit":
@@ -156,6 +159,7 @@ def test_live_guide_uses_grounded_pdp_and_sanitizes_blog():
     assert result.qa.passed and result.qa.mode == "live"
     assert "(/products/everyday-linen-shirt)" in result.artifacts["blog.md"]
     assert "free 30-day returns" not in result.artifacts["blog.md"]
+    assert "seamlessly" not in result.artifacts["blog.md"]
     assert 1200 <= word_count(visible_text(result.artifacts["blog.md"])) <= 1500
     assert "59 USD" in result.artifacts["pdp.md"]
     assert "An invented quote" not in result.artifacts["fact_trace.json"]

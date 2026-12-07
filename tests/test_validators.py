@@ -105,6 +105,7 @@ def test_input_rejects_reverse_range_and_nonlocal_path(product):
     ("certified sustainable", "a sustainability certification"),
     ("lifetime warranty", "limited lifetime guarantee"),
     ("dishwasher safe", "safe in the dishwasher"),
+    ("dishwasher safe", "Dishwasher use may compromise the lid seal."),
     ("leakproof", "leak-proof"),
     ("keeps drinks cold for 24 hours", "stays cold for 24h"),
     ("BPA-free certification", "free of BPA"),

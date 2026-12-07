@@ -47,6 +47,7 @@ from .validators import (
     has_trace_quote,
     numeric_facts,
     quality_check,
+    scan_ai_phrases,
     scan_claims,
     trace_texts,
     visible_text,
@@ -337,14 +338,30 @@ def _trim_blog(markdown: str, lower: int, upper: int) -> str:
 
 def _apply_copyedits(draft: Content, changes: CopyEdits) -> Polished:
     pages = {"blog": draft.blog.split("\n\n"), "pdp": draft.pdp.split("\n\n")}
-    applied = []
+    original = {page: parts.copy() for page, parts in pages.items()}
+    applied = {}
     for item in changes.comparisons:
         document = pages[item.page]
         if item.before != item.after and document.count(item.before) == 1:
-            document[document.index(item.before)] = item.after
-            applied.append(item)
+            index = document.index(item.before)
+            document[index] = item.after
+            applied[item.page, index] = item
+    for page, parts in pages.items():
+        for index, part in enumerate(parts):
+            revised = re.sub(r"\bseamlessly\b(?:,\s*|\s+)?", "", part, flags=re.IGNORECASE)
+            if revised != part and revised:
+                prior = applied.get((page, index))
+                reason = "Removed an unnecessary adverb."
+                if prior is not None:
+                    reason = f"{prior.reason} {reason}"
+                parts[index] = revised
+                applied[page, index] = Comparison(
+                    page=page, before=original[page][index], after=revised, reason=reason,
+                )
     content = draft.model_copy(update={page: "\n\n".join(parts) for page, parts in pages.items()})
-    return Polished(content=content, comparisons=applied if len(applied) >= 2 else changes.comparisons)
+    return Polished(
+        content=content, comparisons=list(applied.values()) if len(applied) >= 2 else changes.comparisons,
+    )
 
 
 def run_workflow(
@@ -547,7 +564,13 @@ def run_workflow(
         if mock:
             polish = ask("polish", "de_ai_polish", state, Polished, content=state["draft"])
         else:
-            changes = ask("copyedit", "de_ai_polish", state, CopyEdits, content=state["draft"])
+            draft = state["draft"]
+            priorities = [
+                f"Replace this {page} paragraph and remove its stock phrasing: {part}"
+                for page in ("blog", "pdp") for part in getattr(draft, page).split("\n\n")
+                if scan_ai_phrases(visible_text(part))
+            ]
+            changes = ask("copyedit", "de_ai_polish", state, CopyEdits, content=draft, feedback=priorities)
             polish = _apply_copyedits(state["draft"], changes)
         check, audit = verify(state, polish.content, "de_ai_polish", polish)
         return {

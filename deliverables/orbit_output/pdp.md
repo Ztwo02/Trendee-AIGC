@@ -1,6 +1,6 @@
 # Daily Steel Bottle
 
-Check the confirmed details below against how you’ll use the bottle—like keeping it on your office desk, carrying it on your daily commute, or bringing it on day trips. Match each attribute to your actual routine before buying.
+The ORBIT Daily Steel Bottle is a stainless steel reusable water bottle with a 600 mL capacity, screw-top lid, Forest Green or Silver color options, and a $29 USD price. Hand wash it and let all parts dry completely. Check each detail against your needs—for example, will it fit in your backpack side pocket? Does hand washing work for your office kitchen?
 
 ## Confirmed product details
 

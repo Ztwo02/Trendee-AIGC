@@ -9,7 +9,7 @@ LUMA 三组记录来自同一轮四场景运行。ORBIT 记录来自同模型的
 | [luma_normal](luma_output/normal/qa_report.json) | 通过 | 1469 / 304 | 3 / 3 | 8 | 2 | 1 | 14,970 / 5,673 |
 | [luma_unsupported_claim](luma_output/unsupported_claim/qa_report.json) | 通过 | 1453 / 287 | 3 / 3 | 10 | 2 | 1 | 15,079 / 5,406 |
 | [luma_missing_data](luma_output/missing_data/qa_report.json) | 通过 | 1388 / 281 | 3 / 3 | 12 | 2 | 3 | 32,468 / 13,249 |
-| [orbit_normal](orbit_output/qa_report.json) | 通过 | 1426 / 289 | 3 / 3 | 19 | 2 | 2 | 20,840 / 11,225 |
+| [orbit_normal](orbit_output/qa_report.json) | 通过 | 1462 / 313 | 3 / 3 | 17 | 2 | 2 | 31,284（合计） |
 
 ## 场景证据
 

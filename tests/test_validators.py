@@ -107,6 +107,7 @@ def test_input_rejects_reverse_range_and_nonlocal_path(product):
     ("dishwasher safe", "safe in the dishwasher"),
     ("dishwasher safe", "Dishwasher use may compromise the lid seal."),
     ("leakproof", "leak-proof"),
+    ("leakproof", "dependable leak resistance"),
     ("keeps drinks cold for 24 hours", "stays cold for 24h"),
     ("BPA-free certification", "free of BPA"),
 ])

@@ -68,7 +68,7 @@ CLAIM_VARIANTS = {
         r"\b(?:lifetime[\s-]+(?:\w+\s+){0,2}(?:warranty|guarantee)"
         r"|(?:warranty|guarantee)\s+(?:\w+\s+){0,2}for\s+life)\b"
     ),
-    "leakproof": r"\b(?:leak[\s-]*(?:proof|resistant|free)|won't\s+leak|prevents?\s+leaks)\b",
+    "leakproof": r"\b(?:leak[\s-]*(?:proof|resistan\w*|free)|(?:no|zero|without|prevents?|stops?)\s+leaks?|won't\s+leak)\b",
     "dishwasher safe": r"\b(?:dishwashers?|dishwashing)\b",
     "keeps drinks cold for 24 hours": (
         r"\b(?:cold|chill\w*)\s+(?:\w+\s+){0,4}(?:24[\s-]*(?:h(?:rs?)?|hours?)|all\s+day)\b"

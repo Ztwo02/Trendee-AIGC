@@ -1,0 +1,143 @@
+{
+  "evidence": [
+    {
+      "page": "pdp",
+      "claim": "Type: gender-neutral long-sleeve shirt",
+      "json_path": "product.facts.type",
+      "exact_value": "gender-neutral long-sleeve shirt"
+    },
+    {
+      "page": "pdp",
+      "claim": "Material: 100% linen",
+      "json_path": "product.facts.material",
+      "exact_value": "100% linen"
+    },
+    {
+      "page": "pdp",
+      "claim": "Fit: relaxed fit",
+      "json_path": "product.facts.fit",
+      "exact_value": "relaxed fit"
+    },
+    {
+      "page": "pdp",
+      "claim": "Colors: White, Light Blue",
+      "json_path": "product.facts.colors[0]",
+      "exact_value": "White"
+    },
+    {
+      "page": "pdp",
+      "claim": "Colors: White, Light Blue",
+      "json_path": "product.facts.colors[1]",
+      "exact_value": "Light Blue"
+    },
+    {
+      "page": "pdp",
+      "claim": "Sizes: S, M, L, XL",
+      "json_path": "product.facts.sizes[0]",
+      "exact_value": "S"
+    },
+    {
+      "page": "pdp",
+      "claim": "Sizes: S, M, L, XL",
+      "json_path": "product.facts.sizes[1]",
+      "exact_value": "M"
+    },
+    {
+      "page": "pdp",
+      "claim": "Sizes: S, M, L, XL",
+      "json_path": "product.facts.sizes[2]",
+      "exact_value": "L"
+    },
+    {
+      "page": "pdp",
+      "claim": "Sizes: S, M, L, XL",
+      "json_path": "product.facts.sizes[3]",
+      "exact_value": "XL"
+    },
+    {
+      "page": "pdp",
+      "claim": "Price: 59 USD",
+      "json_path": "product.facts.price.value",
+      "exact_value": 59
+    },
+    {
+      "page": "pdp",
+      "claim": "Price: 59 USD",
+      "json_path": "product.facts.price.currency",
+      "exact_value": "USD"
+    },
+    {
+      "page": "pdp",
+      "claim": "Care: Gentle wash in cold water; air dry.",
+      "json_path": "product.facts.care",
+      "exact_value": "Gentle wash in cold water; air dry."
+    },
+    {
+      "page": "blog",
+      "claim": "LUMA Everyday Linen Shirt ($59, 100% linen, relaxed fit, White or Light Blue, S–XL, gentle cold wash/air dry)",
+      "json_path": "product.facts.price.value",
+      "exact_value": 59
+    },
+    {
+      "page": "blog",
+      "claim": "LUMA Everyday Linen Shirt ($59, 100% linen, relaxed fit, White or Light Blue, S–XL, gentle cold wash/air dry)",
+      "json_path": "product.facts.price.currency",
+      "exact_value": "USD"
+    },
+    {
+      "page": "blog",
+      "claim": "LUMA Everyday Linen Shirt ($59, 100% linen, relaxed fit, White or Light Blue, S–XL, gentle cold wash/air dry)",
+      "json_path": "product.facts.material",
+      "exact_value": "100% linen"
+    },
+    {
+      "page": "blog",
+      "claim": "LUMA Everyday Linen Shirt ($59, 100% linen, relaxed fit, White or Light Blue, S–XL, gentle cold wash/air dry)",
+      "json_path": "product.facts.fit",
+      "exact_value": "relaxed fit"
+    },
+    {
+      "page": "blog",
+      "claim": "LUMA Everyday Linen Shirt ($59, 100% linen, relaxed fit, White or Light Blue, S–XL, gentle cold wash/air dry)",
+      "json_path": "product.facts.colors[0]",
+      "exact_value": "White"
+    },
+    {
+      "page": "blog",
+      "claim": "LUMA Everyday Linen Shirt ($59, 100% linen, relaxed fit, White or Light Blue, S–XL, gentle cold wash/air dry)",
+      "json_path": "product.facts.colors[1]",
+      "exact_value": "Light Blue"
+    },
+    {
+      "page": "blog",
+      "claim": "LUMA Everyday Linen Shirt ($59, 100% linen, relaxed fit, White or Light Blue, S–XL, gentle cold wash/air dry)",
+      "json_path": "product.facts.sizes[0]",
+      "exact_value": "S"
+    },
+    {
+      "page": "blog",
+      "claim": "LUMA Everyday Linen Shirt ($59, 100% linen, relaxed fit, White or Light Blue, S–XL, gentle cold wash/air dry)",
+      "json_path": "product.facts.sizes[1]",
+      "exact_value": "M"
+    },
+    {
+      "page": "blog",
+      "claim": "LUMA Everyday Linen Shirt ($59, 100% linen, relaxed fit, White or Light Blue, S–XL, gentle cold wash/air dry)",
+      "json_path": "product.facts.sizes[2]",
+      "exact_value": "L"
+    },
+    {
+      "page": "blog",
+      "claim": "LUMA Everyday Linen Shirt ($59, 100% linen, relaxed fit, White or Light Blue, S–XL, gentle cold wash/air dry)",
+      "json_path": "product.facts.sizes[3]",
+      "exact_value": "XL"
+    },
+    {
+      "page": "blog",
+      "claim": "LUMA Everyday Linen Shirt ($59, 100% linen, relaxed fit, White or Light Blue, S–XL, gentle cold wash/air dry)",
+      "json_path": "product.facts.care",
+      "exact_value": "Gentle wash in cold water; air dry."
+    }
+  ],
+  "unsupported": []
+}

@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "blog": {
+      "title": "How to Choose a Reusable Water Bottle for Work and Everyday Travel",
+      "description": "A practical, evidence-based buying guide for English-speaking shoppers comparing stainless steel reusable water bottles for office, commute, and day-trip use—covering material, capacity, lid design, color, and care."
+    },
+    "pdp": {
+      "title": "Daily Steel Bottle | ORBIT",
+      "description": "Review confirmed catalog details, suggested uses and answers to buying questions."
+    }
+  },
+  "json_ld": {
+    "blog": {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "name": "How to Choose a Reusable Water Bottle for Work and Everyday Travel",
+      "headline": "How to Choose a Reusable Water Bottle for Work and Everyday Travel",
+      "description": "A practical, evidence-based buying guide for English-speaking shoppers comparing stainless steel reusable water bottles for office, commute, and day-trip use—covering material, capacity, lid design, color, and care.",
+      "inLanguage": "en"
+    },
+    "pdp": {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": "Daily Steel Bottle",
+      "sku": "ORB-201",
+      "brand": {
+        "@type": "Brand",
+        "name": "ORBIT"
+      },
+      "description": "Review confirmed catalog details, suggested uses and answers to buying questions.",
+      "offers": {
+        "@type": "Offer",
+        "price": 29,
+        "priceCurrency": "USD"
+      }
+    }
+  }
+}

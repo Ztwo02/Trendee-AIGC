@@ -1,12 +1,23 @@
 """Deterministic offline provider for exercising all six workflow nodes."""
 
-import html
-import json
-import re
-from collections import defaultdict
-
-from pydantic import JsonValue
-
+from .catalog_copy import (
+    fact_groups as _groups,
+)
+from .catalog_copy import (
+    fact_label as _label,
+)
+from .catalog_copy import (
+    fact_lines as _fact_lines,
+)
+from .catalog_copy import (
+    markdown_value as _markdown,
+)
+from .catalog_copy import (
+    render_product_page,
+)
+from .catalog_copy import (
+    suggested_use as _use,
+)
 from .llm_client import Response, RetryNotice, Usage
 from .prompts import (
     Comparison,
@@ -20,8 +31,6 @@ from .prompts import (
 from .schemas import Audit, Content, Metadata, PageMeta, TraceEntry
 from .validators import visible_text, word_count
 
-FACT_ROOT = "product.facts"
-FIRST_KEY = re.compile(r'\.([A-Za-z_]\w*)|\[("(?:\\.|[^"\\])*")\]')
 BLOG_DRAFT = (
     "In today's fast-paced world, it can be tempting to delve into every feature at once. "
     "A more useful starting point is to picture an ordinary day and decide what you need the item to do."
@@ -105,29 +114,6 @@ DISCUSSION = (
 )
 
 
-def _plain(text: str) -> str:
-    return " ".join(text.split())
-
-
-def _markdown(text: str) -> str:
-    return re.sub(r"([\\*_#\[\]\x60])", r"\\\1", html.escape(_plain(text), quote=False))
-
-
-def _groups(source: SourceContext) -> dict[str, list[tuple[str, JsonValue]]]:
-    groups: dict[str, list[tuple[str, JsonValue]]] = defaultdict(list)
-    for path, value in source.confirmed_facts.items():
-        match = FIRST_KEY.match(path[len(FACT_ROOT):])
-        if match is None:
-            continue
-        key = match[1] if match[1] is not None else json.loads(match[2])
-        groups[key].append((path, value))
-    return dict(groups)
-
-
-def _label(key: str) -> str:
-    return " ".join(key.replace("_", " ").replace("-", " ").split()).capitalize() or "Catalog detail"
-
-
 def _plan(source: SourceContext) -> Outline:
     labels = dict.fromkeys(
         _label(key) for key in _groups(source) if key not in {"type", "price", "care"}
@@ -149,30 +135,6 @@ def _plan(source: SourceContext) -> Outline:
             for label in selected
         ],
     )
-
-
-def _value(value: JsonValue) -> str:
-    return _markdown(value) if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-
-
-def _fact_lines(source: SourceContext) -> list[tuple[str, list[tuple[str, JsonValue]]]]:
-    lines = []
-    for key, entries in _groups(source).items():
-        if key == "price":
-            amount_path, currency_path = f"{FACT_ROOT}.price.value", f"{FACT_ROOT}.price.currency"
-            amount = source.confirmed_facts[amount_path]
-            currency = source.confirmed_facts[currency_path]
-            entries = [(amount_path, amount), (currency_path, currency)]
-            phrase = f"{_value(amount)} {_value(currency)}"
-        else:
-            phrase = ", ".join(_value(value) for _, value in entries)
-        line = f"{_markdown(_label(key))}: {phrase}"
-        lines.append((line, entries))
-    return lines[:9]
-
-
-def _use(source: SourceContext, index: int) -> str:
-    return _markdown(source.scenarios[index % len(source.scenarios)]) if source.scenarios else "everyday use"
 
 
 def _blog(source: SourceContext, outline: Outline) -> str:
@@ -240,34 +202,7 @@ def _blog(source: SourceContext, outline: Outline) -> str:
 def _draft(data: PromptData) -> Content:
     source = data.source
     assert data.outline is not None
-    name = _markdown(source.name)
-    scenario = _use(source, 0)
-    alternatives = ", ".join(_markdown(item) for item in source.scenarios) or "your intended routine"
-    evidence = "\n".join(f"- {line}" for line, _ in _fact_lines(source))
-    pdp = (
-        f"# {name}\n\n{PDP_DRAFT}\n\n"
-        "## Confirmed product details\n\n"
-        f"{name} is listed by {_markdown(source.brand)}. Use the details below to check how the "
-        "listing matches the specifications that matter to you. The list reflects the catalog entry.\n\n"
-        f"{evidence}\n\n"
-        "## Suggested uses\n\n"
-        f"The catalog suggests {alternatives}. Start with the situation closest to yours. "
-        "Consider the confirmed details in that setting and decide which of them would affect your "
-        "choice. If a detail you need is missing from the listing, keep that question open.\n\n"
-        "## FAQ\n\n"
-        "### Which uses does the catalog suggest?\n\n"
-        f"The listing includes {scenario} among its suggested uses. Select the setting you expect "
-        "most often and compare the specifications above with your own requirements.\n\n"
-        "### Where can I find the confirmed specifications?\n\n"
-        "The product details section brings the catalog attributes together. Compare the "
-        "listed values with your own requirements before selecting the product. Keep the "
-        "original wording when sharing a specification with someone else. If you are comparing "
-        "several options, record the matching catalog fields together so the differences are clear.\n\n"
-        "### What should I check before deciding?\n\n"
-        "Think about the conditions you plan to use the item in and review the confirmed details "
-        "that matter there. If your decision depends on a detail that is absent, confirm it "
-        "before buying. Keep those questions separate from attributes already listed on the page."
-    )
+    pdp = render_product_page(source, PDP_DRAFT)
     return Content(
         blog=_blog(source, data.outline), pdp=pdp,
         meta=Metadata(

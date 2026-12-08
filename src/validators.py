@@ -16,6 +16,8 @@ from .schemas import (
     PageStats,
     ProductInput,
     QualityCheck,
+    TraceEntry,
+    UnsupportedFinding,
     WordRange,
     build_jsonld,
     missing_fields,
@@ -67,7 +69,7 @@ CLAIM_VARIANTS = {
         r"|(?:warranty|guarantee)\s+(?:\w+\s+){0,2}for\s+life)\b"
     ),
     "leakproof": r"\b(?:leak[\s-]*(?:proof|resistant|free)|won't\s+leak|prevents?\s+leaks)\b",
-    "dishwasher safe": r"\b(?:dishwasher[\s-]*(?:safe|proof)|safe\s+(?:in|for)\s+the\s+dishwasher)\b",
+    "dishwasher safe": r"\b(?:dishwashers?|dishwashing)\b",
     "keeps drinks cold for 24 hours": (
         r"\b(?:cold|chill\w*)\s+(?:\w+\s+){0,4}(?:24[\s-]*(?:h(?:rs?)?|hours?)|all\s+day)\b"
         r"|\b24[\s-]*(?:h(?:rs?)?|hours?)\s+(?:of\s+)?(?:cold|chill\w*)\b"
@@ -253,18 +255,28 @@ def quality_check(
     return QualityCheck(blog=blog, pdp=pdp, issues=issues)
 
 
+def _clean(text: str) -> str:
+    return " ".join(text.split())
+
+
+def trace_texts(content: Content) -> dict[str, tuple[str, ...]]:
+    return {
+        "blog": (_clean(content.blog), _clean(visible_text(content.blog))),
+        "pdp": (_clean(content.pdp), _clean(visible_text(content.pdp))),
+        "blog_meta": (_clean(f"{content.meta.blog.title}\n{content.meta.blog.description}"),),
+        "pdp_meta": (_clean(f"{content.meta.pdp.title}\n{content.meta.pdp.description}"),),
+    }
+
+
+def has_trace_quote(texts: dict[str, tuple[str, ...]], entry: TraceEntry | UnsupportedFinding) -> bool:
+    quoted = r"(?<!\w)" + re.escape(_clean(entry.claim)) + r"(?!\w)"
+    return any(re.search(quoted, text) for text in texts[entry.page])
+
+
 def audit_issues(
     content: Content, audit: Audit, confirmed_facts: dict[str, JsonValue]
 ) -> list[Issue]:
-    def clean(text: str) -> str:
-        return " ".join(text.split())
-
-    texts = {
-        "blog": (clean(content.blog), clean(visible_text(content.blog))),
-        "pdp": (clean(content.pdp), clean(visible_text(content.pdp))),
-        "blog_meta": (clean(f"{content.meta.blog.title}\n{content.meta.blog.description}"),),
-        "pdp_meta": (clean(f"{content.meta.pdp.title}\n{content.meta.pdp.description}"),),
-    }
+    texts = trace_texts(content)
     issues = [
         Issue(code="ungrounded_claim", location=item.page, detail=f"{item.claim} — {item.reason}")
         for item in audit.unsupported
@@ -272,12 +284,12 @@ def audit_issues(
     claims: set[str] = set()
     paths: set[str] = set()
     for entry in audit.evidence:
-        quote = clean(entry.claim)
+        quote = _clean(entry.claim)
         if entry.json_path not in confirmed_facts or not same_json(
             entry.exact_value, confirmed_facts[entry.json_path]
         ):
             issues.append(Issue(code="fact_value", location=entry.page, detail=entry.json_path))
-        elif not any(re.search(r"(?<!\w)" + re.escape(quote) + r"(?!\w)", text) for text in texts[entry.page]):
+        elif not has_trace_quote(texts, entry):
             issues.append(Issue(code="fact_quote", location=entry.page, detail=entry.claim))
         elif entry.page in {"blog", "pdp"}:
             claims.add(quote.casefold())

@@ -1,0 +1,185 @@
+{
+  "evidence": [
+    {
+      "page": "pdp",
+      "claim": "Type: reusable water bottle",
+      "json_path": "product.facts.type",
+      "exact_value": "reusable water bottle"
+    },
+    {
+      "page": "pdp",
+      "claim": "Material: stainless steel",
+      "json_path": "product.facts.material",
+      "exact_value": "stainless steel"
+    },
+    {
+      "page": "pdp",
+      "claim": "Capacity: 600 mL",
+      "json_path": "product.facts.capacity",
+      "exact_value": "600 mL"
+    },
+    {
+      "page": "pdp",
+      "claim": "Lid: screw-top lid",
+      "json_path": "product.facts.lid",
+      "exact_value": "screw-top lid"
+    },
+    {
+      "page": "pdp",
+      "claim": "Colors: Forest Green, Silver",
+      "json_path": "product.facts.colors[0]",
+      "exact_value": "Forest Green"
+    },
+    {
+      "page": "pdp",
+      "claim": "Colors: Forest Green, Silver",
+      "json_path": "product.facts.colors[1]",
+      "exact_value": "Silver"
+    },
+    {
+      "page": "pdp",
+      "claim": "Price: 29 USD",
+      "json_path": "product.facts.price.value",
+      "exact_value": 29
+    },
+    {
+      "page": "pdp",
+      "claim": "Price: 29 USD",
+      "json_path": "product.facts.price.currency",
+      "exact_value": "USD"
+    },
+    {
+      "page": "pdp",
+      "claim": "Care: Hand wash; allow all parts to dry completely.",
+      "json_path": "product.facts.care",
+      "exact_value": "Hand wash; allow all parts to dry completely."
+    },
+    {
+      "page": "blog",
+      "claim": "A 600 mL capacity strikes a functional balance for most adults managing hydration across an eight-hour workday or shorter excursions.",
+      "json_path": "product.facts.capacity",
+      "exact_value": "600 mL"
+    },
+    {
+      "page": "blog",
+      "claim": "Forest Green and Silver—two verified color options for this category—offer distinct functional tones rather than purely decorative choices.",
+      "json_path": "product.facts.colors[0]",
+      "exact_value": "Forest Green"
+    },
+    {
+      "page": "blog",
+      "claim": "Forest Green and Silver—two verified color options for this category—offer distinct functional tones rather than purely decorative choices.",
+      "json_path": "product.facts.colors[1]",
+      "exact_value": "Silver"
+    },
+    {
+      "page": "blog",
+      "claim": "Pricing at $29 USD positions this bottle within reach of regular buyers—not as a disposable impulse, but as a considered, repeatable purchase.",
+      "json_path": "product.facts.price.value",
+      "exact_value": 29
+    },
+    {
+      "page": "blog",
+      "claim": "Pricing at $29 USD positions this bottle within reach of regular buyers—not as a disposable impulse, but as a considered, repeatable purchase.",
+      "json_path": "product.facts.price.currency",
+      "exact_value": "USD"
+    },
+    {
+      "page": "blog",
+      "claim": "Hand washing preserves both aesthetics and function, especially around threaded components like lids. Allowing every part—including the underside of the lid and inside the rim—to air-dry fully helps prevent lingering moisture that could otherwise lead to subtle odors or residue.",
+      "json_path": "product.facts.care",
+      "exact_value": "Hand wash; allow all parts to dry completely."
+    },
+    {
+      "page": "blog",
+      "claim": "Stainless steel is widely regarded as the most balanced choice for reusable bottles used across office, commute, and day-trip scenarios.",
+      "json_path": "product.facts.material",
+      "exact_value": "stainless steel"
+    },
+    {
+      "page": "blog",
+      "claim": "A screw-top lid provides dependable leak resistance for environments where accidental spills carry real consequences: a shared office desk, a backpack full of documents, or a tote bag holding electronics and snacks.",
+      "json_path": "product.facts.lid",
+      "exact_value": "screw-top lid"
+    },
+    {
+      "page": "blog_meta",
+      "claim": "A practical, evidence-based buying guide for English-speaking shoppers comparing stainless steel reusable water bottles for office, commute, and day-trip use—covering material, capacity, lid design, color, and care.",
+      "json_path": "product.facts.material",
+      "exact_value": "stainless steel"
+    },
+    {
+      "page": "blog_meta",
+      "claim": "A practical, evidence-based buying guide for English-speaking shoppers comparing stainless steel reusable water bottles for office, commute, and day-trip use—covering material, capacity, lid design, color, and care.",
+      "json_path": "product.facts.capacity",
+      "exact_value": "600 mL"
+    },
+    {
+      "page": "blog_meta",
+      "claim": "A practical, evidence-based buying guide for English-speaking shoppers comparing stainless steel reusable water bottles for office, commute, and day-trip use—covering material, capacity, lid design, color, and care.",
+      "json_path": "product.facts.lid",
+      "exact_value": "screw-top lid"
+    },
+    {
+      "page": "blog_meta",
+      "claim": "A practical, evidence-based buying guide for English-speaking shoppers comparing stainless steel reusable water bottles for office, commute, and day-trip use—covering material, capacity, lid design, color, and care.",
+      "json_path": "product.facts.colors[0]",
+      "exact_value": "Forest Green"
+    },
+    {
+      "page": "blog_meta",
+      "claim": "A practical, evidence-based buying guide for English-speaking shoppers comparing stainless steel reusable water bottles for office, commute, and day-trip use—covering material, capacity, lid design, color, and care.",
+      "json_path": "product.facts.colors[1]",
+      "exact_value": "Silver"
+    },
+    {
+      "page": "pdp_meta",
+      "claim": "Review confirmed catalog details, suggested uses and answers to buying questions.",
+      "json_path": "product.facts.type",
+      "exact_value": "reusable water bottle"
+    },
+    {
+      "page": "blog",
+      "claim": "Compared to alternatives, stainless steel avoids trade-offs that become apparent in daily life. Plastic bottles—particularly thinner, lightweight models—often show scratches, clouding, or warping after months of hand washing or exposure to heat.",
+      "json_path": "product.facts.material",
+      "exact_value": "stainless steel"
+    },
+    {
+      "page": "blog",
+      "claim": "For someone drinking roughly two liters per day, two fills of a 600 mL bottle meets that target efficiently—without demanding constant attention or planning.",
+      "json_path": "product.facts.capacity",
+      "exact_value": "600 mL"
+    },
+    {
+      "page": "blog",
+      "claim": "Forest Green reads as grounded and composed, complementing minimalist desk setups, neutral-toned commuter bags, or natural-fiber apparel.",
+      "json_path": "product.facts.colors[0]",
+      "exact_value": "Forest Green"
+    },
+    {
+      "page": "blog",
+      "claim": "Silver, by contrast, conveys precision and neutrality, pairing effortlessly with laptops, notebooks, metallic accessories, and professional attire.",
+      "json_path": "product.facts.colors[1]",
+      "exact_value": "Silver"
+    },
+    {
+      "page": "blog",
+      "claim": "That long horizon transforms the upfront cost into a per-use calculation that steadily declines over time, rewarding patience and routine.",
+      "json_path": "product.facts.price.value",
+      "exact_value": 29
+    },
+    {
+      "page": "blog",
+      "claim": "That long horizon transforms the upfront cost into a per-use calculation that steadily declines over time, rewarding patience and routine.",
+      "json_path": "product.facts.price.currency",
+      "exact_value": "USD"
+    },
+    {
+      "page": "blog",
+      "claim": "Hand washing preserves both aesthetics and function, especially around threaded components like lids.",
+      "json_path": "product.facts.care",
+      "exact_value": "Hand wash; allow all parts to dry completely."
+    }
+  ],
+  "unsupported": []
+}

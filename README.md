@@ -44,7 +44,7 @@ flowchart LR
     E -->|附复检反馈| C
 ```
 
-商品属性以动态 JSON 路径传给模型。生成后会检查字数、FAQ、内链、黑名单和 JSON-LD，审核器为正文产品主张提供可回查的原文、路径和原始值。产品仅在价格数值和货币齐全时包含 `offers`。润色后复检数字、定位比对段落并重新核查引用路径。生成最多重写两次，通过后导出以下六个文件。
+商品属性以动态 JSON 路径传给模型。实时模型撰写 Blog 和 PDP 导语，PDP 的已确认规格由程序引用目录原值排版。生成后检查字数、FAQ、内链、黑名单和 JSON-LD，并复核模型正文中的具体产品主张。产品仅在价格数值和货币齐全时包含 `offers`。润色后复检数字和引用。生成最多重写两次，通过后导出以下六个文件。
 
 | 文件 | 内容 |
 | --- | --- |
@@ -54,7 +54,24 @@ flowchart LR
 | `qa_report.json` | 字数、FAQ、缺失字段、隔离状态及每次质检 |
 | `de_ai_comparison.md` | 至少两组英文段落的润色对照与修改依据 |
 
-Mock 使用可重复的本地内容和证据来验证工作流。实时模型评估安排在实施计划的 Phase 3。视觉资产视图读取 `deliverables/images/` 中已归档的 `blog_banner.png`、`pdp_image.png` 和 `comparison_v1_vs_v2.png`，配图生产安排在 Phase 4。
+## 四场景评估
+
+评估覆盖 LUMA 标准输入、诱导主张、缺失价格和洗护，以及 ORBIT 跨品类。默认使用 Blog 1200–1500 词和 PDP 250–400 词。每个通过的场景生成独立目录，报告汇总词数、FAQ、已核实主张、润色对照和模型用量。[归档评估报告](deliverables/eval_summary.md)
+
+```shell
+python tests/run_eval.py --mock --output deliverables/local-eval-mock
+python -m src.cli eval --mock --use-json-word-count --output deliverables/local-eval-short
+```
+
+阿里百炼通过同一个 OpenAI SDK 客户端连接。已有 `DASHSCOPE_API_KEY` 环境变量时，PowerShell 可直接运行以下命令。业务空间专用端点可通过 `DASHSCOPE_BASE_URL` 指定。[百炼 OpenAI Chat 兼容接口](https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope)
+
+```powershell
+$env:OPENAI_PROVIDER = 'dashscope'
+$env:MODEL_NAME = 'qwen-plus'
+python tests/run_eval.py --output deliverables/local-eval-dashscope
+```
+
+`eval` 与 `tests/run_eval.py` 使用同一实现。可用 `--workers 2` 或 `--workers 4` 并发评估，未全部通过时命令返回非零状态。重跑时指定新的输出目录即可保留已归档结果。
 
 ## 开发检查
 

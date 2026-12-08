@@ -1,0 +1,38 @@
+{
+  "meta": {
+    "blog": {
+      "title": "How to Choose a Linen Shirt for Work, Travel, and Everyday Wear",
+      "description": "A practical, evidence-based buying guide for shoppers seeking a versatile 100% linen shirt that transitions smoothly from office to airport to weekend—covering material, fit, care, color, and value without brand bias."
+    },
+    "pdp": {
+      "title": "Everyday Linen Shirt | LUMA",
+      "description": "Review confirmed catalog details, suggested uses and answers to buying questions."
+    }
+  },
+  "json_ld": {
+    "blog": {
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      "name": "How to Choose a Linen Shirt for Work, Travel, and Everyday Wear",
+      "headline": "How to Choose a Linen Shirt for Work, Travel, and Everyday Wear",
+      "description": "A practical, evidence-based buying guide for shoppers seeking a versatile 100% linen shirt that transitions smoothly from office to airport to weekend—covering material, fit, care, color, and value without brand bias.",
+      "inLanguage": "en"
+    },
+    "pdp": {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      "name": "Everyday Linen Shirt",
+      "sku": "LUMA-001",
+      "brand": {
+        "@type": "Brand",
+        "name": "LUMA"
+      },
+      "description": "Review confirmed catalog details, suggested uses and answers to buying questions.",
+      "offers": {
+        "@type": "Offer",
+        "price": 59,
+        "priceCurrency": "USD"
+      }
+    }
+  }
+}

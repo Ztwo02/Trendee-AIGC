@@ -1,0 +1,92 @@
+{
+  "defaults": {
+    "blog_banner": {
+      "scene": "Choose one of the confirmed suggested uses as a natural setting. Use soft daylight and keep background detail subordinate to the subject.",
+      "framing": "Wide editorial photograph, one primary subject, readable silhouette and enough breathing room for a 16:9 crop.",
+      "style": "Photoreal editorial photography with neutral color and credible materials.",
+      "visible_facts": ["type", "material"],
+      "color_slot": 0,
+      "seed": 42731,
+      "caption": "{item} shown in an illustrative everyday setting.",
+      "alt_text": "{item} in a suggested everyday setting.",
+      "v1": "Make a clean first pass that establishes the scene, lighting and subject placement.",
+      "v2": "Keep the scene and framing. Refine visible material, silhouette and contact shadows against the catalog facts.",
+      "diagnosis": "Compare the first pass with the confirmed appearance and refine material and silhouette where the first pass is unclear.",
+      "negative_prompt": "unconfirmed features, duplicate subjects, visible text, logos, baked-in watermarks, collages, plastic textures, distorted geometry"
+    },
+    "pdp_image": {
+      "scene": "Seamless neutral studio backdrop with soft directional light and a restrained shadow.",
+      "framing": "Center the complete product in a square frame with margin; make its outline and important visible details clear.",
+      "style": "Photoreal catalog photography with neutral color and a natural finish.",
+      "visible_facts": ["type", "material"],
+      "color_slot": 1,
+      "seed": 42732,
+      "caption": "Studio illustration of {item}.",
+      "alt_text": "{item} centered against a neutral studio background.",
+      "v1": "Make a tidy first-pass studio shot. Keep details restrained for comparison.",
+      "v2": "Keep the camera and backdrop. Bring out confirmed materials and shape, and preserve a clean silhouette.",
+      "diagnosis": "Compare material definition and visibility of the confirmed product details.",
+      "negative_prompt": "unconfirmed features, extra objects, visible text, logos, baked-in watermarks, collages, plastic textures, distorted geometry"
+    }
+  },
+  "categories": {
+    "apparel": {
+      "blog_banner": {
+        "visible_facts": ["type", "material", "fit"],
+        "framing": "Natural waist-up or mid-thigh editorial framing with the garment clearly visible, lifelike skin and relaxed hands."
+      },
+      "pdp_image": {
+        "visible_facts": ["type", "material", "fit"],
+        "framing": "A front-facing ghost-mannequin presentation with the entire garment and its silhouette visible."
+      }
+    },
+    "drinkware": {
+      "blog_banner": {
+        "visible_facts": ["type", "material", "capacity", "lid"],
+        "framing": "Place the closed vessel upright at natural scale; keep the body and lid in view and leave open space around the silhouette.",
+        "alt_text": "{item} upright with its lid attached in an everyday setting."
+      },
+      "pdp_image": {
+        "visible_facts": ["type", "material", "capacity", "lid"],
+        "framing": "Three-quarter studio view with the entire vessel and lid visible; show the material finish without glare.",
+        "alt_text": "{item} in a studio, with the body and lid visible."
+      }
+    },
+    "accessories": {
+      "blog_banner": {
+        "visible_facts": ["type", "material", "closure", "strap"],
+        "framing": "Editorial scale with a clear view of the silhouette and any catalog-confirmed functional details."
+      },
+      "pdp_image": {
+        "visible_facts": ["type", "material", "closure", "strap"],
+        "framing": "Three-quarter studio view with all edges, attachments and confirmed closures visible."
+      }
+    }
+  },
+  "products": {
+    "LUMA-001": {
+      "blog_banner": {
+        "color": "White",
+        "scene": "Contemporary rail concourse with morning window daylight, for work commutes and travel.",
+        "framing": "One wide mid-thigh-up editorial frame with the commuter to the right of center and open space on the left. Keep the shirt inside the central 16:9 safe area.",
+        "v1": "Show a clean first pass with white fabric that reads rather pressed and smooth, natural skin and restrained folds.",
+        "v2": "Keep the commuter, lighting and White color. Resolve woven linen fibers, natural slub texture and gentle creases while preserving the relaxed shape.",
+        "diagnosis": "Compare the pressed first pass with the revised rendering for visible linen slub, natural creasing and believable drape.",
+        "caption": "{item} during a morning rail commute.",
+        "alt_text": "A commuter wearing the white LUMA linen shirt in a sunlit rail concourse.",
+        "negative_prompt": "plastic skin, waxy fabric, stiff tailoring, prominent signage, visible text, logos, baked-in watermarks, extra people in the foreground, collage"
+      },
+      "pdp_image": {
+        "color": "Light Blue",
+        "scene": "Warm off-white seamless studio with diffused light and a quiet shadow.",
+        "framing": "Front-facing ghost mannequin with the entire garment centered in a square frame. Keep the collar, both cuffs and the hem visible.",
+        "v1": "Use a tidy, lightly pressed first pass with restrained grain and a straighter presentation.",
+        "v2": "Keep the light blue color, collar, cuffs and full sleeves. Add ease through the body, a softly dropped shoulder, natural drape and visible woven linen fibers.",
+        "diagnosis": "Compare the structured first pass with the revised shape and weave, especially at the shoulders, cuffs and hem.",
+        "caption": "{item} photographed as a studio illustration with its collar and cuffs visible.",
+        "alt_text": "A light blue, relaxed-fit long-sleeve linen shirt shown from the front on an off-white background.",
+        "negative_prompt": "visible mannequin, hanger, rolled sleeves, patch pockets, synthetic gloss, saturated color, visible text, logos, baked-in watermarks, props, collage"
+      }
+    }
+  }
+}

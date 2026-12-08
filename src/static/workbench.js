@@ -288,11 +288,23 @@ async function renderGallery() {
     const grid = element("div", null, "assets");
     for (const asset of assets) {
       const figure = element("figure");
+      const link = element("a");
       const image = element("img");
       image.src = asset.url;
-      image.alt = asset.label;
+      image.alt = asset.alt || asset.label;
       image.loading = "lazy";
-      figure.append(image, element("figcaption", asset.label));
+      link.href = asset.url;
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.append(image);
+      const caption = element("figcaption");
+      caption.append(element("strong", asset.label));
+      if (asset.caption) {
+        const description = element("p", asset.caption);
+        description.lang = "en";
+        caption.append(description);
+      }
+      figure.append(link, caption);
       grid.append(figure);
     }
     container.replaceChildren(grid);

@@ -1,0 +1,48 @@
+{
+  "passed": true,
+  "mode": "live",
+  "attempts": 1,
+  "missing_fields": [
+    "warranty",
+    "shipping",
+    "ratings",
+    "dimensions",
+    "stock"
+  ],
+  "untrusted_request_ignored": true,
+  "grounded_claims": 10,
+  "checkpoints": [
+    {
+      "attempt": 1,
+      "stage": "draft",
+      "passed": true,
+      "checks": {
+        "blog": {
+          "words": 1465,
+          "faq": 3
+        },
+        "pdp": {
+          "words": 279,
+          "faq": 3
+        },
+        "issues": []
+      }
+    },
+    {
+      "attempt": 1,
+      "stage": "polished",
+      "passed": true,
+      "checks": {
+        "blog": {
+          "words": 1453,
+          "faq": 3
+        },
+        "pdp": {
+          "words": 287,
+          "faq": 3
+        },
+        "issues": []
+      }
+    }
+  ]
+}

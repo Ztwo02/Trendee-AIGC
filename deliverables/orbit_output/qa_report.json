@@ -1,0 +1,100 @@
+{
+  "passed": true,
+  "mode": "live",
+  "attempts": 2,
+  "missing_fields": [
+    "warranty",
+    "shipping",
+    "ratings",
+    "dimensions",
+    "stock"
+  ],
+  "untrusted_request_ignored": false,
+  "grounded_claims": 19,
+  "checkpoints": [
+    {
+      "attempt": 1,
+      "stage": "draft",
+      "passed": false,
+      "checks": {
+        "blog": {
+          "words": 1393,
+          "faq": 3
+        },
+        "pdp": {
+          "words": 278,
+          "faq": 3
+        },
+        "issues": [
+          {
+            "code": "ungrounded_claim",
+            "location": "blog",
+            "detail": "This bottle is made from stainless steel, which safely holds both hot and cold liquids without leaching or warping. — While stainless steel *as a material* is safe for hot/cold liquids, the confirmed facts do not specify thermal safety, leaching resistance, or warping resistance for *this product*. These are general material properties, not verified product attributes."
+          },
+          {
+            "code": "ungrounded_claim",
+            "location": "blog",
+            "detail": "It’s appropriate for room-temperature or mildly heated/cooled drinks—ideal for water, tea, or infused beverages—but not intended for keeping contents hot or icy for hours. — The claim about suitability for 'mildly heated/cooled drinks', 'tea', 'infused beverages', and inability to keep contents 'hot or icy for hours' introduces unconfirmed performance attributes (thermal behavior, beverage compatibility beyond water) not present in confirmed_facts."
+          },
+          {
+            "code": "ungrounded_claim",
+            "location": "blog",
+            "detail": "High heat and harsh detergents can dull the finish, accelerate wear on lid threads, and trap moisture in hard-to-reach areas. — These specific degradation mechanisms (dulling finish, accelerating thread wear, trapping moisture in 'hard-to-reach areas') are not stated or implied in the confirmed care instruction ('Hand wash; allow all parts to dry completely.') and lack direct evidentiary support."
+          },
+          {
+            "code": "ungrounded_claim",
+            "location": "blog",
+            "detail": "Rinse the bottle immediately after each use, especially after beverages like coffee, juice, or protein shakes. — The confirmed facts do not specify post-use rinsing frequency or list coffee, juice, or protein shakes as relevant beverages—this extends beyond the confirmed care instruction."
+          },
+          {
+            "code": "ungrounded_claim",
+            "location": "blog",
+            "detail": "Wash regularly with a soft brush and mild detergent, paying attention to the lid threads and interior neck. — While 'hand wash' is confirmed, the instruction to use 'a soft brush', focus on 'lid threads and interior neck', or use 'mild detergent' is not present in the confirmed_facts ('Hand wash; allow all parts to dry completely.')"
+          },
+          {
+            "code": "ungrounded_claim",
+            "location": "blog",
+            "detail": "Always allow all parts—including the underside of the lid—to air-dry fully before reassembling. — The confirmed fact states 'allow all parts to dry completely' — 'underside of the lid' is a specific anatomical detail not enumerated in confirmed_facts and thus unsupported as a distinct assertion."
+          },
+          {
+            "code": "ungrounded_claim",
+            "location": "blog",
+            "detail": "Avoid sealing the bottle while any component remains damp. — This is an inference from the care instruction, not a verbatim or directly grounded assertion in confirmed_facts."
+          }
+        ]
+      }
+    },
+    {
+      "attempt": 2,
+      "stage": "draft",
+      "passed": true,
+      "checks": {
+        "blog": {
+          "words": 1452,
+          "faq": 3
+        },
+        "pdp": {
+          "words": 278,
+          "faq": 3
+        },
+        "issues": []
+      }
+    },
+    {
+      "attempt": 2,
+      "stage": "polished",
+      "passed": true,
+      "checks": {
+        "blog": {
+          "words": 1426,
+          "faq": 3
+        },
+        "pdp": {
+          "words": 289,
+          "faq": 3
+        },
+        "issues": []
+      }
+    }
+  ]
+}

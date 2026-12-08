@@ -1,69 +1,82 @@
 # Trendee AIGC
 
-从产品 JSON 生成英文 GEO 选购指南、产品详情页（PDP）、Meta、Schema.org JSON-LD、事实溯源和商品配图。仓库包含 LUMA 和 ORBIT 两个虚构商品的官方样例，并提供离线 Mock、命令行和 FastAPI 工作台。
+[Chinese README](README.zh-CN.md)
 
-## 快速开始
+Trendee AIGC turns a product catalog into an English buying guide, a product detail page (PDP), search metadata, Schema.org JSON-LD, a fact trace, and product illustrations. The demo includes two fictional catalog fixtures, LUMA and ORBIT, and provides a Python CLI and a browser console for reviewing results. GEO stands for Generative Engine Optimization.
 
-使用 Python 3.10 或更高版本。以下命令从仓库根目录执行。
+[Live evaluation report](deliverables/eval_summary.md) · [Image generation records](deliverables/images/metadata.md) · [v1.0.0](https://github.com/Ztwo02/Trendee-AIGC/tree/v1.0.0)
 
-```shell
+## Quick start
+
+Use Python 3.10 or newer. Run the following commands from a terminal.
+
+```bash
+git clone https://github.com/Ztwo02/Trendee-AIGC.git
+cd Trendee-AIGC
 python -m venv .venv
 ```
 
-Windows PowerShell 使用 `.venv\Scripts\Activate.ps1`，macOS/Linux 使用 `source .venv/bin/activate`。启用环境后安装依赖并运行。
+Activate the virtual environment with the command for your shell.
 
-```shell
+| Shell | Command |
+| --- | --- |
+| Windows PowerShell | `.\.venv\Scripts\Activate.ps1` |
+| macOS or Linux | `source .venv/bin/activate` |
+
+In PowerShell, you can also run the commands with `.\.venv\Scripts\python.exe` in place of `python`.
+
+Install the dependencies and generate a sample bundle with the offline Mock provider. The command prints the output directory.
+
+```bash
 python -m pip install -r requirements.txt
 python -m src.cli generate data/AIGC_LUMA_product.json --mock
+```
+
+Start the FastAPI console from the same virtual environment.
+
+```bash
 python -m src.cli serve
 ```
 
-在 [GEO 工作台](http://127.0.0.1:8000/) 中选择示例并运行。可以查看实时节点状态、阶段耗时、用量、英文页面、JSON-LD、事实溯源、润色对比和质检报告，并下载通过质检的文件。默认以离线 Mock 运行。[Swagger 接口文档](http://127.0.0.1:8000/docs)
+Open the console, choose a scenario, and press the run button below the scenario controls. The console defaults to offline Mock. [Open the local console](http://127.0.0.1:8000/)
 
-## 命令行
+## Product inputs
 
-```shell
-python -m src.cli generate data/AIGC_ORBIT_product.json --mock --use-json-word-count
-python -m src.cli generate data/AIGC_LUMA_product.json --mock --scenario unsupported_claim
-python -m src.cli generate data/AIGC_LUMA_product.json --mock --scenario missing_data
-```
+Use either fixture as a template for a new SKU. The CLI accepts a UTF-8 JSON file and validates it before generation. [LUMA linen shirt](data/AIGC_LUMA_product.json) · [ORBIT reusable bottle](data/AIGC_ORBIT_product.json)
 
-- Blog 默认 1200–1500 词。`--use-json-word-count` 读取输入 JSON 的区间，两份样例均为 600–800 词。PDP 始终为 250–400 词。
-- 默认输出到新的 `deliverables/local-<id>/`。用 `--output <目录>` 指定新的目录，重复运行时可保留之前的结果。
-- `unsupported_claim` 使用样例中的附加请求来验证隔离。`missing_data` 在运行前去掉价格和洗护字段。`--user-extra-request <文本>` 可测试自定义附加请求。
-
-实时模型需要本地 `.env`。从 `.env.example` 复制后填写 `OPENAI_API_KEY`、`MODEL_NAME`，并按服务商设置 `OPENAI_BASE_URL`。支持 OpenAI 兼容 Chat Completions 端点。没有 JSON Mode 的端点可设置 `OPENAI_JSON_MODE=false`。命令行使用实时模型时省略 `--mock`，工作台中选择「实时模型」。
-
-## 工作流与质检
-
-```mermaid
-flowchart LR
-    A["解析与隔离"] --> B["规划大纲"] --> C["生成内容"] --> D["核查与质检"]
-    D -->|通过| E["润色并复检"] -->|通过| F["导出"]
-    D -->|附质检反馈| C
-    E -->|附复检反馈| C
-```
-
-商品属性以动态 JSON 路径传给模型。实时模型撰写 Blog 和 PDP 导语，PDP 的已确认规格由程序引用目录原值排版。生成后检查字数、FAQ、内链、黑名单和 JSON-LD，并复核模型正文中的具体产品主张。产品仅在价格数值和货币齐全时包含 `offers`。润色后复检数字和引用。生成最多重写两次，通过后导出以下六个文件。
-
-| 文件 | 内容 |
+| Field | What to supply |
 | --- | --- |
-| `blog.md`、`pdp.md` | 英文选购指南和详情页 |
-| `meta_and_schema.json` | 两页的 Meta、BlogPosting 和 Product JSON-LD |
-| `fact_trace.json` | 正文主张与商品数据路径及原值 |
-| `qa_report.json` | 字数、FAQ、缺失字段、隔离状态及每次质检 |
-| `de_ai_comparison.md` | 至少两组英文段落的润色对照与修改依据 |
+| `brand` | Brand name and description |
+| `product` | SKU (`id`), product name, category path, confirmed `facts`, and suggested use scenarios |
+| `target_audience` | Intended shoppers |
+| `content_requests` | Output language (`en` for this demo), a Blog topic and word range, and the PDP request |
+| `suggested_paths` | Site-relative Blog and product paths. The Blog uses the product path as its internal link. |
+| `unsupported_claims` and `test_scenarios` | Optional prohibited claims and named regression inputs |
 
-## 四场景评估
+Use `product.facts` for verified attributes such as material, color variants, or capacity. The workflow traces nested values and array elements back to their exact paths. A confirmed price requires a finite non-negative number in `product.facts.price.value` and a three-letter uppercase currency in `product.facts.price.currency`. [Input schema](src/schemas.py)
 
-评估覆盖 LUMA 标准输入、诱导主张、缺失价格和洗护，以及 ORBIT 跨品类。默认使用 Blog 1200–1500 词和 PDP 250–400 词。每个通过的场景生成独立目录，报告汇总词数、FAQ、已核实主张、润色对照和模型用量。[归档评估报告](deliverables/eval_summary.md)
+## CLI and live model configuration
 
-```shell
-python tests/run_eval.py --mock --output deliverables/local-eval-mock
-python -m src.cli eval --mock --use-json-word-count --output deliverables/local-eval-short
-```
+| Command | Use it to |
+| --- | --- |
+| `python -m src.cli generate <product-json>` | Generate one Blog and PDP. Add `--mock` for offline mode, `--scenario unsupported_claim` or `--scenario missing_data` for the bundled LUMA cases, or `--user-extra-request` to test isolation with your own input. |
+| `python -m src.cli eval` | Run all four evaluation cases. `tests/run_eval.py` is an equivalent entry point. |
+| `python -m src.cli images <product-json>` | Export image briefs or generate and process the images. |
+| `python -m src.cli serve` | Start the console. `--host` and `--port` default to `127.0.0.1` and `8000`. |
 
-阿里百炼通过同一个 OpenAI SDK 客户端连接。已有 `DASHSCOPE_API_KEY` 环境变量时，PowerShell 可直接运行以下命令。业务空间专用端点可通过 `DASHSCOPE_BASE_URL` 指定。[百炼 OpenAI Chat 兼容接口](https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope)
+The default target is 1200–1500 words for the Blog and 250–400 for the PDP. For `generate` and `eval`, `--use-json-word-count` uses the Blog range from the input JSON. Both fixtures specify 600–800 words. `generate` writes to `deliverables/local-<id>/` by default. Use a fresh `--output` directory to keep previous runs. For `generate` and `eval`, exit code `2` indicates that one or more cases failed QA or evaluation.
+
+Live text generation uses the standard OpenAI SDK and an OpenAI-compatible Chat Completions endpoint. Configure process environment variables or copy `.env.example` to a local `.env` file. Process variables take precedence. [Environment template](.env.example)
+
+| Setting | OpenAI-compatible service | Alibaba Cloud Model Studio |
+| --- | --- | --- |
+| `OPENAI_PROVIDER` | `openai` | `dashscope` |
+| API key | `OPENAI_API_KEY` | `DASHSCOPE_API_KEY` |
+| Model | `MODEL_NAME` | `MODEL_NAME=qwen-plus` for the archived evaluation |
+| Endpoint | `OPENAI_BASE_URL` when using a custom endpoint | `DASHSCOPE_BASE_URL` when the key requires a region- or workspace-specific endpoint |
+| Structured output and timeout | `OPENAI_JSON_MODE` defaults to `true`. Set it to `false` for endpoints without JSON mode. `OPENAI_TIMEOUT_SECONDS` defaults to 90. | Same settings |
+
+With `DASHSCOPE_API_KEY` already available in the environment, select Model Studio in PowerShell and run the live evaluation. The same settings enable live generation in the browser console when you start `serve` from that shell. [Model Studio compatibility guide](https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope)
 
 ```powershell
 $env:OPENAI_PROVIDER = 'dashscope'
@@ -71,80 +84,165 @@ $env:MODEL_NAME = 'qwen-plus'
 python tests/run_eval.py --output deliverables/local-eval-dashscope
 ```
 
-`eval` 与 `tests/run_eval.py` 使用同一实现。可用 `--workers 2` 或 `--workers 4` 并发评估，未全部通过时命令返回非零状态。重跑时指定新的输出目录即可保留已归档结果。
+## Web console and API
 
-## 多模态配图
+The console shows the six workflow stages, elapsed time, and model token usage. After a run, review the GEO pages, structured data, fact citations, before-and-after copy edits, and QA report. Download approved files from the review panes. The gallery reads the archived images from `deliverables/images/`.
 
-同一命令按商品 JSON 和可配置镜头清单生成两个用途、两个版本的英文 Prompt、负向约束、建议参数、Caption 和 Alt Text。镜头配置按默认模板、品类前缀、SKU 的顺序覆盖。LUMA 横幅使用白色衬衫和通勤场景，PDP 主图使用浅蓝色长袖宽松版型。[镜头清单](data/shot_briefs.json) · [两张成图、对比和生成记录](deliverables/images/metadata.md)
+| Endpoint | Behavior |
+| --- | --- |
+| `GET /api/config` | Lists scenarios, workflow nodes, and live-provider availability. |
+| `POST /api/runs` | Starts a preset scenario and returns a `text/event-stream` response. |
+| `GET /api/gallery` | Lists archived image URLs, captions, and alt text. |
+| `GET /api/gallery/{name}` | Serves one of the archived PNGs. |
 
-**Mode B · 手动出图。** 首次执行会导出 `prompts.json` 和 `metadata.md`，供你把 Prompt 交给任意图像工具。将四张原图分别命名为 `blog_banner_v1.png`、`blog_banner_v2.png`、`pdp_image_v1.png`、`pdp_image_v2.png` 并放入输出目录的 `raw/`，再执行同一命令。也可使用 JPG、JPEG 或 WebP 原图，保留相同的文件名主体。用 `--generation-log` 可补充实际 Prompt、编辑参考和实测 Seed。
+Run this PowerShell example while the local server is up. The scenario ID matches the one used in the results table below. [Local Swagger documentation](http://127.0.0.1:8000/docs)
 
-```shell
-python -m src.cli images data/AIGC_LUMA_product.json --output deliverables/local-luma-images
-python -m src.cli images data/AIGC_ORBIT_product.json --output deliverables/local-orbit-images
+```powershell
+'{"scenario":"orbit-normal","mock":true,"use_json_word_count":true}' |
+  curl.exe -N -H 'Content-Type: application/json' --data-binary '@-' http://127.0.0.1:8000/api/runs
 ```
 
-**Mode A · API 出图。** 设置 `IMAGE_API_KEY`，使用 `IMAGE_BASE_URL` 与 `IMAGE_MODEL` 选择支持 OpenAI Images API 的端点。默认模型为 `gpt-image-1`。管线记录请求的尺寸和 Prompt，并保留原始响应图。
+The stream starts with `run`, reports progress with `node`, and ends with `result` or `run_error`. Check `result.qa.passed` before consuming `result.artifacts`. A live run with no provider configured returns HTTP 409.
 
-```shell
+## Workflow and QA
+
+```mermaid
+flowchart LR
+    A["Parse catalog and isolate extra requests"] --> B["Plan the buying guide"] --> C["Generate content"] --> D["Audit facts and validate"]
+    D -->|Pass| E["Copy-edit and revalidate"] -->|Pass| F["Export artifacts"]
+    D -->|QA feedback| C
+    E -->|QA feedback| C
+```
+
+The workflow isolates optional user requests from the catalog, then plans four or five buying dimensions. The live model writes the Blog and PDP introduction. The PDP's confirmed specifications are rendered directly from the input. QA checks word counts, at least three FAQs per page, the Blog's internal link, prohibited claims, and JSON-LD. The fact trace ties actual quotations to the corresponding catalog values. Product JSON-LD includes `offers` only when the price is valid.
+
+The copy-edit step retains before-and-after paragraphs and reruns validation. Each run allows up to two rewrites. Once QA passes, the CLI exports the following files. [Workflow implementation](src/graph.py)
+
+| File | Contents |
+| --- | --- |
+| `blog.md` | English GEO buying guide |
+| `pdp.md` | English product detail page |
+| `meta_and_schema.json` | Page titles and descriptions, plus BlogPosting and Product JSON-LD |
+| `fact_trace.json` | Verified product claims, catalog paths, and exact source values |
+| `qa_report.json` | List of validation attempts, word and FAQ counts, missing fields, and request isolation |
+| `de_ai_comparison.md` | At least two English before-and-after copy edits with reasons |
+
+## Evaluation results
+
+The archived run passed all four cases using Model Studio's `qwen-plus`. The three LUMA cases came from the same run. ORBIT passed a targeted rerun with the same model. All four cases have at least five verified claims and two copy-edit comparisons. [Complete report and artifact links](deliverables/eval_summary.md)
+
+| Web scenario | Verification | Blog / PDP words | Verified claims | QA record |
+| --- | --- | ---: | ---: | --- |
+| `luma-normal` | Complete catalog, including the confirmed offer | 1469 / 304 | 8 | [QA](deliverables/luma_output/normal/qa_report.json) |
+| `luma-unsupported` | Request to add unsupported claims is isolated | 1453 / 287 | 10 | [QA](deliverables/luma_output/unsupported_claim/qa_report.json) |
+| `luma-missing` | Price and care are skipped. Product JSON-LD omits `offers`. | 1388 / 281 | 12 | [QA](deliverables/luma_output/missing_data/qa_report.json) |
+| `orbit-normal` | The buying guide changes category and traces the 600 mL capacity to the catalog | 1426 / 289 | 19 | [QA](deliverables/orbit_output/qa_report.json) |
+
+Run the whole suite offline in a fresh output directory. Use `--workers 2` or `--workers 4` for concurrent cases. The output directory receives a summary and one bundle per passing case.
+
+```bash
+python tests/run_eval.py --mock --output deliverables/local-eval-mock
+python -m src.cli eval --mock --use-json-word-count --output deliverables/local-eval-short
+```
+
+## Image pipeline
+
+The pipeline combines default shot briefs, category overrides, and SKU overrides in that order. It exports English prompts for V1 and V2, negative prompts, suggested parameters, captions, and alt text. [Shot briefs](data/shot_briefs.json) · [Exact prompts and parameters](deliverables/images/prompts.json)
+
+| Archived image | Contents |
+| --- | --- |
+| [Blog banner](deliverables/images/blog_banner.png) | White LUMA shirt in a railway concourse, 1536 × 864 (16:9) |
+| [PDP hero](deliverables/images/pdp_image.png) | Light Blue, relaxed-fit LUMA long-sleeve shirt in a studio, 1024 × 1024 (1:1) |
+| [V1/V2 comparison](deliverables/images/comparison_v1_vs_v2.png) | Side-by-side review of the banner and PDP revisions |
+
+### Mode B · Manual generation
+
+Run the command to export the shot briefs. Generate the four images with your image tool and place them in `raw/` under the output directory. Name them `blog_banner_v1.png`, `blog_banner_v2.png`, `pdp_image_v1.png`, and `pdp_image_v2.png`. JPG, JPEG, and WebP inputs also work with the same stems. Run the command again to produce the watermarked PNGs and the comparison.
+
+```bash
+python -m src.cli images data/AIGC_LUMA_product.json --output deliverables/local-luma-images
+```
+
+Use `--raw-dir` for an existing raw-image folder and `--generation-log` for a JSON generation record. The record can store the tool, model, actual prompt, reference, and applied seed per variant. For the archived example, Codex ImageGen produced the four raw images and Mode B added the bilingual watermark and assembled the comparison. The metadata records the raw-file hashes and separates suggested seeds from those reported by the generation tool. [Generation history, captions, and alt text](deliverables/images/metadata.md)
+
+### Mode A · Image API
+
+Set `IMAGE_API_KEY` and use `IMAGE_BASE_URL` and `IMAGE_MODEL` to select an OpenAI-compatible Images endpoint. The default model is `gpt-image-1`. The pipeline requests four variants and retains the raw images in the output's `raw/` directory. The API integration is covered by tests with simulated responses.
+
+```bash
 python -m src.cli images data/AIGC_LUMA_product.json --mode api --output deliverables/local-luma-api
 ```
 
-Pillow 统一画幅、添加右下角的 `AI Visual Illustration | AI视觉示意` 标签，并拼接两个镜头的 V1/V2。仓库随附水印和对比标题所需的字形子集，以便 Windows、macOS 和 Linux 复现双语排版。工作台的「视觉资产」视图可直接查看已归档版本。[字体来源](https://github.com/notofonts/noto-cjk/tree/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans) · [SIL OFL](src/assets/fonts/OFL.txt)
+Use the same command with the ORBIT product JSON and a fresh output directory to export drinkware prompts. Pillow uses the bundled font subset for the English and Chinese watermark and comparison labels. [Font source](https://github.com/notofonts/noto-cjk/tree/523d033d6cb47f4a80c58a35753646f5c3608a78/Sans) · [SIL Open Font License](src/assets/fonts/OFL.txt)
 
 ## Scaling to 100 SKUs: Multimodal Production Architecture
 
-以下方案用于批量生产。每个 SKU 对应 Blog 和 PDP 两个镜头，100 个 SKU 的首轮队列包含 200 个图像任务。当前 Demo 支持模板、双模式生图和后处理，可用下列流程扩展自动质检与人工审核。
+The proposed production design creates two image jobs per SKU, for 200 jobs in the first batch. It extends the existing template and image pipeline with visual-language model (VLM) QA and human review.
 
 ```mermaid
 flowchart TD
-    A["校验 SKU JSON 和参考图"] --> B["分层模板编译与任务入队"]
-    B --> C{"可用的实物参考图"}
-    C -->|有| D["锁定商品主体，生成新场景"]
-    C -->|无| E["注入品牌风格与固定 Seed"]
-    D --> F["生成图与元数据"]
+    A["Validate SKU JSON and reference assets"] --> B["Compile layered shot briefs and queue jobs"]
+    B --> C{"Product reference available"}
+    C -->|Yes| D["Preserve the product and generate the scene"]
+    C -->|No| E["Apply brand references and a stable seed"]
+    D --> F["Generate image and metadata"]
     E --> F
-    F --> G["尺寸、标注与 VLM 质检"]
-    G -->|可修复且剩余预算| H["按失败字段修正 Prompt"]
+    F --> G["Check dimensions, watermark, and VLM findings"]
+    G -->|Fixable within retry budget| H["Adjust the prompt for the failed fields"]
     H --> F
-    G -->|高置信且全部规则通过| I["归档并发布"]
-    G -->|中置信或证据不完整| J["进入人工审核队列"]
-    G -->|低置信、严重错配或耗尽预算| K["告警并转人工"]
-    J -->|批准| I
-    K -->|批准| I
+    G -->|High confidence and all checks pass| I["Archive and publish"]
+    G -->|Medium confidence or incomplete evidence| J["Queue for human review"]
+    G -->|Low confidence, major mismatch, or retries exhausted| K["Escalate for human review"]
+    J -->|Approved| I
+    K -->|Approved| I
 ```
 
-1. **JSON 驱动的分层模板。** 先校验商品字段，再按品类和 SKU 解析镜头。服装注入颜色、材质和版型，饮具注入容量与杯盖，配饰使用材质和连接件等已确认字段。将 SKU、镜头、输入哈希和模板版本写入幂等键。工作队列按供应商配额限制并发，版本、模型和请求参数随结果入库。
-2. **视觉一致性。** 有实物白底图时，以 IP-Adapter、FLUX Redux 或 ControlNet 约束商品主体和轮廓，将背景变化限制在商品之外。缺少实物参考时使用品牌视觉参考，并为每个 SKU 镜头计算稳定的 Seed。保存参考图哈希与裁切参数，明确标注 AI 示意图。
-3. **VLM 闭环质检。** 先检查尺寸和水印，再让视觉模型按已确认字段逐项检查颜色、袖长或杯盖、材质观感和畸变，返回字段、证据、判定和置信度。对可修正的问题只加强相应 Prompt 或参考约束，每个镜头最多重试 3 次。所有版本保留前后差异和失败原因。
-4. **HITL 分级流转。** 用人工标注样本校准置信度。试运行可将置信度 ≥0.90 且所有必检项通过的作品自动入库，0.65–0.89 或证据不足的进入常规审核。低于 0.65、核心商品属性错配或重试耗尽的任务告警转人工。发布端只消费已批准的资产版本。
+1. **Layered templates.** Validate catalog facts and resolve a brief per SKU and placement. Pass material and fit for apparel, capacity and lid for drinkware, and confirmed closures or attachments for accessories. Deduplicate jobs using SKU, placement, input hash, and template version. Limit worker concurrency to the provider quota and save the request parameters with each version.
+2. **Visual consistency.** With a reference photo, use IP-Adapter, FLUX Redux, or ControlNet to preserve product features while varying the scene. Without a product reference, use a brand reference and a stable seed per SKU and placement. Save reference hashes, cropping parameters, and image disclosure with each version.
+3. **Closed-loop VLM QA.** Check dimensions and watermark, then evaluate confirmed attributes such as color, sleeve length or lid, material appearance, and distortion. Return the field, evidence, verdict, and confidence for every check. Retry a fixable image up to three times, adjusting the prompt or reference for the failed fields. Retain every version and failure reason.
+4. **Human-in-the-loop routing.** Calibrate confidence with labeled examples. A pilot can auto-publish at confidence ≥0.90 when all required checks pass. Send scores from 0.65 to below 0.90 or incomplete evidence to the review queue. Escalate lower confidence, product mismatches, or exhausted retries. The publishing layer only reads approved versions.
 
-## 5 分钟 Demo 提纲
+## Five-minute demo
 
-| 时间 | 操作 |
+| Time | Show |
 | --- | --- |
-| 0:00–0:40 | 启动工作台，介绍两个官方 SKU 和离线 Mock。 |
-| 0:40–1:40 | 跑 LUMA 标准场景，查看六节点 SSE、字数和交付文件。 |
-| 1:40–2:30 | 切换诱导和缺失字段场景，对照隔离结果以及 Product JSON-LD 的 `offers`。 |
-| 2:30–3:25 | 切换 ORBIT，核对选购维度、容量溯源和润色对照。 |
-| 3:25–4:30 | 查看白色横幅、浅蓝色 PDP 和 V1/V2 对比，展示水印与生成记录。 |
-| 4:30–5:00 | 用 100 SKU 架构图讲解批量任务、质检重试及人工流转。 |
+| 0:00–0:40 | Start the console and introduce the LUMA and ORBIT fixtures and offline Mock mode. |
+| 0:40–1:40 | Run LUMA normal. Watch the six SSE stages and inspect the Blog, PDP, and QA. |
+| 1:40–2:30 | Run the unsupported and missing-data cases. Check request isolation and the result for Product JSON-LD `offers`. |
+| 2:30–3:25 | Switch to ORBIT and show the buying dimensions, capacity trace, and copy-edit comparison. |
+| 3:25–4:30 | Open the gallery and compare the two final images and their V1/V2 revisions. |
+| 4:30–5:00 | Explain batch scheduling, visual QA, retries, and human review using the 100-SKU diagram. |
 
-## 开发检查
+## Repository layout
 
-```shell
+```text
+data/                   Product fixtures and image shot briefs
+src/cli.py              Generate, evaluate, render images, and serve
+src/graph.py            LangGraph content workflow
+src/llm_client.py       OpenAI-compatible model adapter
+src/image_pipeline.py   Image briefs, generation, watermark, and comparison
+src/web_app.py          FastAPI and SSE
+src/static/            Browser console
+tests/                  Unit, integration, and evaluation entry points
+deliverables/           Live evaluation bundles and archived visual assets
+scripts/check_secrets.py  Credential scan for staged files and Git history
+```
+
+## Development checks
+
+```bash
 python -m pytest -q
 python -m ruff check .
 python scripts/check_secrets.py
 ```
 
-每次推送和 Pull Request 运行 Python 3.10 与 3.12 的检查矩阵。分支、提交信息和最终交付约定见 [GitHub 提交规范](GITHUB_STANDARDS.md)。
+GitHub Actions runs the checks on Python 3.10 and 3.12. Follow the repository's branch and Conventional Commit rules when submitting changes. [CI workflow](.github/workflows/ci.yml) · [GitHub submission standards](GITHUB_STANDARDS.md)
 
-## 交付自检
+## Delivery checklist
 
-- [x] 工程、CLI、Web 工作台、依赖清单和配置占位符齐全。
-- [x] 四场景报告及 LUMA、ORBIT 的英文内容、JSON-LD、事实溯源和润色记录已归档。[评估报告](deliverables/eval_summary.md)
-- [x] 两张 AI 示意成图、V1/V2 对比、生成 Prompt、参数、Caption 和 Alt Text 已归档。[视觉交付](deliverables/images/metadata.md)
-- [x] 本地密钥、原图目录和 Python 缓存已加入忽略规则。
-- [x] 100 SKU 架构和约 5 分钟演示提纲已整理。
-- [ ] 提交者本人配音的演示录屏。
+- [x] CLI, browser console, dependencies, and environment template.
+- [x] Four live evaluation cases with LUMA and ORBIT content, JSON-LD, fact traces, and copy-edit comparisons.
+- [x] Two watermarked final images, V1/V2 comparison, prompts, parameters, captions, and alt text.
+- [x] Local credential files, raw image inputs, and Python caches covered by Git ignore rules.
+- [x] A 100-SKU architecture and a five-minute demo outline.
+- [ ] Screen recording with the submitter's own narration.

@@ -130,14 +130,61 @@ The CLI writes this bundle after a successful content run. QA checks word and FA
 | `qa_report.json` | Validation attempts, counts, missing fields, and request isolation results |
 | `de_ai_comparison.md` | Before-and-after copy edits with explanations |
 
+## Scaling to 100 SKUs: Multimodal Production Architecture
+
+Scaling the current two-asset pipeline to 100 SKUs creates 200 image jobs (one Blog banner and one PDP hero per SKU). The production design extends [src/image_pipeline.py](src/image_pipeline.py) and [data/shot_briefs.json](data/shot_briefs.json) with automated VLM QA and human-in-the-loop (HITL) routing. [Full bilingual scaling design](docs/multimodal-scaling.md)
+
+```mermaid
+flowchart TD
+    A["Validate SKU JSON and reference assets"] --> B["Compile layered shot briefs and queue jobs"]
+    B --> C{"Product reference available"}
+    C -->|Yes| D["Preserve the product and generate the scene"]
+    C -->|No| E["Apply brand references and a stable seed"]
+    D --> F["Generate image and metadata"]
+    E --> F
+    F --> G["Check dimensions, watermark, and VLM findings"]
+    G -->|Fixable within retry budget| H["Adjust the prompt for the failed fields"]
+    H --> F
+    G -->|High confidence and all checks pass| I["Archive and publish"]
+    G -->|Medium confidence or incomplete evidence| J["Queue for human review"]
+    G -->|Low confidence, major mismatch, or retries exhausted| K["Escalate for human review"]
+    J -->|Approved| I
+    K -->|Approved| I
+```
+
+1. **JSON-driven layered prompt template engine.** Validate catalog facts and resolve shot briefs by `defaults -> category -> SKU`. Apparel injects color, material, and fit; drinkware injects capacity and lid; accessories inject confirmed closures or attachments. Deduplicate jobs with an idempotency key `(sku, placement, input_hash, template_version)`, throttle workers to provider quotas, and archive exact parameters per version.
+2. **Visual consistency controls.** When studio reference photos exist, lock product geometry and texture with IP-Adapter, FLUX Redux, or ControlNet and restrict generation to background scenes. Without product references, enforce brand style references and a deterministic per-SKU/placement seed while storing reference hashes, crop settings, and `AI Visual Illustration | AI视觉示意` disclosures.
+3. **Closed-loop VLM QA.** Run deterministic dimension and watermark checks first, then invoke a vision-language model to verify confirmed catalog attributes (color, sleeve length or lid, material texture, distortion), emitting structured `(field, evidence, verdict, confidence)` records. On fixable defects, selectively reinforce prompt weights or references for only the failed attributes and retry up to 3 times while retaining all version diffs.
+4. **Human-in-the-loop (HITL) tiered routing.** Calibrate thresholds on labeled samples: auto-publish high-confidence outputs (`>= 0.90` with all required checks passing), route medium confidence (`0.65–0.89`) or incomplete visual evidence to the standard review queue, and escalate low confidence (`< 0.65`), major attribute mismatches, or exhausted retry budgets to human operators. Publishing only consumes approved versions.
+
+## 5-Minute Demo Outline
+
+| Time | Walkthrough Focus |
+| --- | --- |
+| 0:00–0:35 | Repository structure, CI/pytest (`pytest -q`), and zero-secret verification (`scripts/check_secrets.py`). |
+| 0:35–1:40 | Launch the FastAPI/SSE console (`python -m src.cli serve`), run `LUMA · normal`, inspect live 6-node progress, GEO preview + internal link, Fact Trace, De-AI diff, and `/docs`. |
+| 1:40–2:35 | Demonstrate `unsupported_claim` isolation, `missing_data` `Product` JSON-LD `offers` omission, and archived live `qwen-plus` 3-attempt QA retry logs in `deliverables/eval_summary.md`. |
+| 2:35–3:20 | Switch live to `ORBIT` (zero code changes), verify drinkware dimensions (`600 mL`, `screw-top lid`), and toggle `--use-json-word-count`. |
+| 3:20–4:30 | Review watermarked LUMA banner (16:9), PDP hero (1:1), `comparison_v1_vs_v2.png`, `shot_briefs.json`, and `metadata.md`. |
+| 4:30–5:00 | Walk through the 100 SKU Mermaid architecture (layered templates, visual consistency, VLM retry loop, HITL routing) and wrap up. |
+
 ## Development and support
 
-Run these checks from the repository root. GitHub Actions runs the suite on Python 3.10 and 3.12. [CI workflow](.github/workflows/ci.yml)
+Run these checks from the repository root. GitHub Actions runs the suite on Python 3.10 and 3.12. [CI workflow](.github/workflows/ci.yml) · [GitHub standards](GITHUB_STANDARDS.md)
 
 ```bash
 python -m pytest -q
 python -m ruff check .
 python scripts/check_secrets.py
 ```
+
+## Final Delivery Checklist
+
+- [x] Core workflow (`src/`), CLI, FastAPI/SSE Web console, `requirements.txt`, `.env.example`, and CI checks are complete and passing.
+- [x] `.gitignore` blocks `.env`, `__pycache__/`, `.venv/`, and unprocessed `deliverables/images/raw/` files; `scripts/check_secrets.py` reports clean Git history.
+- [x] Phase 1 live `qwen-plus` 4/4 deliverables archived (`luma_output/{normal,unsupported_claim,missing_data}`, `orbit_output`, and [eval_summary.md](deliverables/eval_summary.md)).
+- [x] Phase 2 watermarked finals ([blog_banner.png](deliverables/images/blog_banner.png), [pdp_image.png](deliverables/images/pdp_image.png)), [comparison_v1_vs_v2.png](deliverables/images/comparison_v1_vs_v2.png), and [metadata.md](deliverables/images/metadata.md) archived.
+- [x] 100 SKU multimodal scaling architecture (Mermaid flowchart + 4 modules) and 5-minute demo outline documented in `README.md`.
+- [ ] Self-narrated ~5-minute walkthrough video recorded for final submission.
 
 Use GitHub Issues for questions and bug reports. Use Conventional Commits when submitting changes. [Issues](https://github.com/Ztwo02/Trendee-AIGC/issues) · [Contributors](https://github.com/Ztwo02/Trendee-AIGC/graphs/contributors)

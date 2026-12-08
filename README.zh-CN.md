@@ -130,14 +130,61 @@ python -m src.cli images data/AIGC_LUMA_product.json --mode api --output deliver
 | `qa_report.json` | 校验记录、计数、缺失字段和额外请求隔离结果 |
 | `de_ai_comparison.md` | 文案修改前后的对照和说明 |
 
+## Scaling to 100 SKUs: Multimodal Production Architecture（100 SKU 多模态规模化架构）
+
+将当前双镜头配图管线扩展至 100 个 SKU 时，首轮共产生 200 个图像任务（每个 SKU 对应 1 张 Blog 横幅与 1 张 PDP 主图）。生产架构在现有 [src/image_pipeline.py](src/image_pipeline.py) 与 [data/shot_briefs.json](data/shot_briefs.json) 基础上，引入 VLM 自动闭环质检与人工分级审核（HITL）。[双语完整架构文档](docs/multimodal-scaling.md)
+
+```mermaid
+flowchart TD
+    A["校验 SKU JSON 和参考图"] --> B["分层模板编译与任务入队"]
+    B --> C{"可用的实物参考图"}
+    C -->|有| D["锁定商品主体，生成新场景"]
+    C -->|无| E["注入品牌风格与固定 Seed"]
+    D --> F["生成图与元数据"]
+    E --> F
+    F --> G["尺寸、水印与 VLM 质检"]
+    G -->|可修复且剩余预算| H["按失败字段修正 Prompt"]
+    H --> F
+    G -->|高置信且全部规则通过| I["归档并发布"]
+    G -->|中置信或证据不完整| J["进入人工审核队列"]
+    G -->|低置信、严重错配或耗尽预算| K["告警并转人工"]
+    J -->|批准| I
+    K -->|批准| I
+```
+
+1. **JSON 驱动的分层 Prompt 模板引擎**：先校验目录事实，再按 `defaults -> category -> SKU` 三层解析镜头配置。服装自动注入颜色、材质、版型，饮具注入容量与杯盖，配饰注入确认的扣件或背带；以 `(sku, placement, input_hash, template_version)` 作为幂等去重键，并按供应商配额控流与归档全量参数。
+2. **视觉一致性保障**：有实物白底图时采用 IP-Adapter / FLUX Redux / ControlNet 锁定主体轮廓与材质，仅替换场景背景；无实物参考图时通过 Brand Style Reference + 固定 Seed 策略控制画风与色温，并随版本保存参考图哈希、裁切参数和 `AI Visual Illustration | AI视觉示意` 合规标注。
+3. **VLM 闭环质检与错误重试**：先执行尺寸与水印确定性校验，再调用视觉语言模型核对颜色、袖长/杯盖、面料观感与结构畸变，输出结构化的 `(字段, 证据, 判定, 置信度)`；对可修复缺陷仅针对失败字段调整 Prompt 权重或参考条件，单镜头最多重试 3 次，保留全部迭代记录。
+4. **人工审核（HITL）分级流转**：基于标注样本校准置信度阈值：高置信（`>= 0.90` 且必检项全通过）自动入库发布，中置信（`0.65–0.89`）或视觉证据不全进入常规人工审核队列，低置信（`< 0.65`）、核心属性错配或重试耗尽则告警转人工处理。发布端仅消费已批准版本。
+
+## 5 分钟 Demo 演示提纲
+
+| 时间 | 演示重点 |
+| --- | --- |
+| 0:00–0:35 | 仓库结构、CI 与单测（`pytest -q`）及全历史密钥扫描（`scripts/check_secrets.py`）。 |
+| 0:35–1:40 | 启动 FastAPI/SSE 工作台（`python -m src.cli serve`），运行 `LUMA · 标准输入`，查看 6 节点实时进度、GEO 预览与内链、事实溯源、去 AI 味对照及 `/docs`。 |
+| 1:40–2:35 | 切换 `诱导主张` 隔离与 `缺失字段` 下 Product JSON-LD 自动省略 `offers`，展示 `deliverables/eval_summary.md` 中真实 `qwen-plus` 3 轮质检回环记录。 |
+| 2:35–3:20 | 零代码改动切换至 `ORBIT · 跨品类`，验证水杯选购维度（`600 mL`、`screw-top lid`）与 `--use-json-word-count` 切换。 |
+| 3:20–4:30 | 展示带水印的 LUMA 横幅（16:9）、PDP 主图（1:1）、`comparison_v1_vs_v2.png`、`shot_briefs.json` 与 `metadata.md`。 |
+| 4:30–5:00 | 结合 100 SKU Mermaid 架构图讲解分层模板、一致性约束、VLM 重试与 HITL 分流后收尾。 |
+
 ## 开发与支持
 
-在仓库根目录执行以下检查。GitHub Actions 在 Python 3.10 和 3.12 上运行检查。[CI 工作流](.github/workflows/ci.yml)
+在仓库根目录执行以下检查。GitHub Actions 在 Python 3.10 和 3.12 上运行检查。[CI 工作流](.github/workflows/ci.yml) · [GitHub 提交规范](GITHUB_STANDARDS.md)
 
 ```bash
 python -m pytest -q
 python -m ruff check .
 python scripts/check_secrets.py
 ```
+
+## 最终交付自检清单
+
+- [x] 核心工作流（`src/`）、CLI、FastAPI/SSE 网页工作台、`requirements.txt`、`.env.example` 与 CI 检查全部就绪。
+- [x] `.gitignore` 已屏蔽 `.env`、`__pycache__/`、`.venv/` 与未处理原图目录 `deliverables/images/raw/`，密钥扫描零风险。
+- [x] 第一题真实模型（`qwen-plus`）4/4 通过产物已归档（`luma_output/{normal,unsupported_claim,missing_data}`、`orbit_output` 与 [eval_summary.md](deliverables/eval_summary.md)）。
+- [x] 第二题带水印最终成图（[blog_banner.png](deliverables/images/blog_banner.png)、[pdp_image.png](deliverables/images/pdp_image.png)）、[comparison_v1_vs_v2.png](deliverables/images/comparison_v1_vs_v2.png) 与 [metadata.md](deliverables/images/metadata.md) 已归档。
+- [x] 100 SKU 多模态规模化架构（Mermaid 流程图 + 4 模块设计）与 5 分钟演示提纲已写入 `README.md` / `README.zh-CN.md`。
+- [ ] 提交者本人配音的约 5 分钟实操录屏。
 
 可通过 GitHub Issues 提问或报告问题。提交变更时使用 Conventional Commits 格式。[问题反馈](https://github.com/Ztwo02/Trendee-AIGC/issues) · [贡献者](https://github.com/Ztwo02/Trendee-AIGC/graphs/contributors)
